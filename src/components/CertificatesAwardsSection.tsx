@@ -206,7 +206,7 @@ export const CertificatesAwardsSection: React.FC<CertificatesAwardsSectionProps>
                                 alt={item.imageAlt}
                                 width={880}
                                 height={550}
-                                loading={itemIdx < 2 ? 'eager' : 'lazy'}
+                                loading="lazy"
                                 decoding="async"
                                 referrerPolicy="no-referrer"
                                 onError={() => markImageFailed(item.id)}

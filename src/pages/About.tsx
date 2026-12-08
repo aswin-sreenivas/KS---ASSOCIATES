@@ -12,7 +12,7 @@ import { CertificatesAwardsSection } from '../components/CertificatesAwardsSecti
 import heroImg1 from '@/src/assets/images/ks_hero_render_1793621473732.jpg';
 import constructionRccImg from '@/src/assets/images/ks_construction_rcc_1793621557021.jpg';
 import surveyingSiteImg from '@/src/assets/images/ks_surveying_site_1793621570744.jpg';
-import cadDrawingImg from '@/src/assets/pdf_extracts/royalvilla_floorplan.png';
+import cadDrawingImg from '@/src/assets/pdf_extracts/royalvilla_floorplan.webp';
 import heroImg1Webp from '@/src/assets/optimized/ks_hero_render.webp';
 import constructionRccWebp from '@/src/assets/optimized/ks_construction_rcc.webp';
 import surveyingSiteWebp from '@/src/assets/optimized/ks_surveying_site.webp';

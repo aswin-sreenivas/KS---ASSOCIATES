@@ -7,6 +7,7 @@
 import React from 'react';
 
 const OFFICIAL_LOGO_PATH = '/assets/aistudio/Dark_Olive_Compass_Engineering_Logo_4658eaa5.png';
+const OFFICIAL_LOGO_WEBP_PATH = '/assets/aistudio/ks_logo.webp';
 
 interface LogoProps {
   variant?: 'light' | 'dark' | 'gold';
@@ -26,13 +27,17 @@ export const Logo: React.FC<LogoProps> = ({
 
   return (
     <span className={`ks-logo ${className}`.trim()}>
-      <img
-        src={OFFICIAL_LOGO_PATH}
-        alt="K S Associates – Official Logo"
-        width={2129}
-        height={739}
-        className={`ks-logo__img ${sizeClass} ${isLight ? 'ks-logo__img--invert' : ''}`.trim()}
-      />
+      <picture className="shrink-0">
+        <source srcSet={OFFICIAL_LOGO_WEBP_PATH} type="image/webp" />
+        <img
+          src={OFFICIAL_LOGO_PATH}
+          alt="K S Associates – Official Logo"
+          width={560}
+          height={194}
+          decoding="async"
+          className={`ks-logo__img ${sizeClass} ${isLight ? 'ks-logo__img--invert' : ''}`.trim()}
+        />
+      </picture>
 
       {showTagline && (
         <span className="ks-logo__meta">

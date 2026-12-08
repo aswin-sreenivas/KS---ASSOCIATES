@@ -11,12 +11,8 @@ import { CertificatesAwardsSection } from '../components/CertificatesAwardsSecti
 import { Icon } from '../components/Icon';
 import heroImg1 from '@/src/assets/images/ks_hero_render_1793621473732.jpg';
 import heroImg2 from '@/src/assets/images/ks_hero_exterior_2_1793621489483.jpg';
-import ceoPortraitImg from '@/src/assets/images/ks_ceo_portrait_1796729518030.jpg';
-import managerPortraitImg from '@/src/assets/images/ks_manager_portrait_1796734220698.jpg';
 import heroImg1Webp from '@/src/assets/optimized/ks_hero_render.webp';
 import heroImg2Webp from '@/src/assets/optimized/ks_hero_exterior_2.webp';
-import ceoPortraitWebp from '@/src/assets/optimized/ks_ceo_portrait.webp';
-import managerPortraitWebp from '@/src/assets/optimized/ks_manager_portrait.webp';
 
 interface HomeProps {
   onNavigate: (page: PageRoute, hashSection?: string) => void;
@@ -88,12 +84,20 @@ export const Home: React.FC<HomeProps> = ({
   onOpenContactModal,
 }) => {
   const [activeHeroSlide, setActiveHeroSlide] = useState(0);
+  const [secondarySlidesReady, setSecondarySlidesReady] = useState(false);
 
   useEffect(() => {
+    const readyTimer = window.setTimeout(() => {
+      setSecondarySlidesReady(true);
+    }, 1500);
     const interval = window.setInterval(() => {
+      setSecondarySlidesReady(true);
       setActiveHeroSlide((prev) => (prev + 1) % HERO_SLIDES.length);
     }, 7000);
-    return () => window.clearInterval(interval);
+    return () => {
+      window.clearTimeout(readyTimer);
+      window.clearInterval(interval);
+    };
   }, []);
 
   const featuredProjects = PROJECTS.slice(0, 4);
@@ -102,27 +106,33 @@ export const Home: React.FC<HomeProps> = ({
     <div className="w-full">
       {/* ===================== HERO SECTION ===================== */}
       <section aria-label="Company Overview" className="ks-hero">
-        {HERO_SLIDES.map((slide, idx) => (
-          <div
-            key={slide.caption}
-            className={`ks-hero__slide ${
-              activeHeroSlide === idx ? 'ks-hero__slide--active' : 'ks-hero__slide--inactive'
-            }`}
-          >
-            <picture className="block w-full h-full">
-              <source srcSet={slide.webp} type="image/webp" />
-              <img
-                src={slide.img}
-                alt={slide.caption}
-                width={1376}
-                height={768}
-                loading={idx === 0 ? 'eager' : 'lazy'}
-                decoding="async"
-                className="ks-hero__img"
-              />
-            </picture>
-          </div>
-        ))}
+        {HERO_SLIDES.map((slide, idx) => {
+          if (idx > 0 && !secondarySlidesReady && activeHeroSlide !== idx) {
+            return null;
+          }
+          return (
+            <div
+              key={slide.caption}
+              className={`ks-hero__slide ${
+                activeHeroSlide === idx ? 'ks-hero__slide--active' : 'ks-hero__slide--inactive'
+              }`}
+            >
+              <picture className="block w-full h-full">
+                <source srcSet={slide.webp} type="image/webp" />
+                <img
+                  src={slide.img}
+                  alt={slide.caption}
+                  width={1280}
+                  height={714}
+                  loading="eager"
+                  fetchPriority={idx === 0 ? 'high' : 'low'}
+                  decoding="async"
+                  className="ks-hero__img"
+                />
+              </picture>
+            </div>
+          );
+        })}
 
         <div className="ks-hero__scrim" aria-hidden="true" />
 
@@ -234,72 +244,6 @@ export const Home: React.FC<HomeProps> = ({
                 </ul>
               </div>
               <p className="ks-card__note">Quality, Ethics &amp; Compliance</p>
-            </article>
-          </div>
-
-          <div className="ks-leaders-row">
-            <article className="ks-leader-card">
-              <figure className="ks-leader-portrait">
-                <picture className="block w-full h-full">
-                  <source srcSet={ceoPortraitWebp} type="image/webp" />
-                  <img
-                    src={ceoPortraitImg}
-                    alt="Chief Executive Officer and Managing Director at K S Associates architectural studio in Feroke"
-                    width={640}
-                    height={853}
-                    loading="lazy"
-                    decoding="async"
-                  />
-                </picture>
-              </figure>
-
-              <div className="ks-leader__body">
-                <span className="ks-kicker ks-kicker--light ks-kicker--compact">
-                  Chief Executive Officer
-                </span>
-                <h3 className="ks-leader__name">From the CEO&apos;s Desk</h3>
-                <p className="ks-leader__bio">
-                  Steered from our Feroke headquarters for over a decade, delivering direct accountability across residential, commercial, and institutional RCC projects.
-                </p>
-                <p className="ks-leader__meta">
-                  <span>Managing Director</span>
-                  <span aria-hidden="true">·</span>
-                  <span className="font-numeric">10+ Years</span>
-                  <span aria-hidden="true">·</span>
-                  <span>Feroke, Kozhikode</span>
-                </p>
-              </div>
-            </article>
-
-            <article className="ks-leader-card">
-              <figure className="ks-leader-portrait">
-                <picture className="block w-full h-full">
-                  <source srcSet={managerPortraitWebp} type="image/webp" />
-                  <img
-                    src={managerPortraitImg}
-                    alt="Operations and Engineering Manager at K S Associates reviewing architectural floor blueprints"
-                    width={640}
-                    height={853}
-                    loading="lazy"
-                    decoding="async"
-                  />
-                </picture>
-              </figure>
-
-              <div className="ks-leader__body">
-                <span className="ks-kicker ks-kicker--light ks-kicker--compact">
-                  Operations &amp; Site Lead
-                </span>
-                <h3 className="ks-leader__name">Engineering Manager</h3>
-                <p className="ks-leader__bio">
-                  Directs daily field execution, Total Station &amp; DGPS land survey coordination, CAD working-drawing checks, and timely client handovers.
-                </p>
-                <p className="ks-leader__meta">
-                  <span>Site &amp; Survey Operations</span>
-                  <span aria-hidden="true">·</span>
-                  <span>Kozhikode &amp; Malappuram</span>
-                </p>
-              </div>
             </article>
           </div>
         </div>

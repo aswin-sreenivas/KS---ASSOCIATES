@@ -5,22 +5,22 @@
  */
 
 // Import extracted official PDF architectural renders and drawings
-import bcroadRender from '@/src/assets/pdf_extracts/bcroad_3d_render.png';
-import bcroadSitePlan from '@/src/assets/pdf_extracts/bcroad_siteplan.png';
-import bcroadFloorPlanGf from '@/src/assets/pdf_extracts/bcroad_floorplan_gf.png';
-import bcroadFloorPlanFf from '@/src/assets/pdf_extracts/bcroad_floorplan_ff.png';
+import bcroadRender from '@/src/assets/pdf_extracts/bcroad_3d_render.webp';
+import bcroadSitePlan from '@/src/assets/pdf_extracts/bcroad_siteplan.webp';
+import bcroadFloorPlanGf from '@/src/assets/pdf_extracts/bcroad_floorplan_gf.webp';
+import bcroadFloorPlanFf from '@/src/assets/pdf_extracts/bcroad_floorplan_ff.webp';
 
-import chungamRender from '@/src/assets/pdf_extracts/chungam_3d_render.png';
-import chungamSitePlan from '@/src/assets/pdf_extracts/chungam_siteplan.png';
-import chungamFloorPlan from '@/src/assets/pdf_extracts/chungam_floorplan.png';
+import chungamRender from '@/src/assets/pdf_extracts/chungam_3d_render.webp';
+import chungamSitePlan from '@/src/assets/pdf_extracts/chungam_siteplan.webp';
+import chungamFloorPlan from '@/src/assets/pdf_extracts/chungam_floorplan.webp';
 
-import idimuzhikkalRender from '@/src/assets/pdf_extracts/idimuzhikkal_3d_render.png';
-import idimuzhikkalSitePlan from '@/src/assets/pdf_extracts/idimuzhikkal_siteplan.png';
-import idimuzhikkalFloorPlan from '@/src/assets/pdf_extracts/idimuzhikkal_floorplan.png';
+import idimuzhikkalRender from '@/src/assets/pdf_extracts/idimuzhikkal_3d_render.webp';
+import idimuzhikkalSitePlan from '@/src/assets/pdf_extracts/idimuzhikkal_siteplan.webp';
+import idimuzhikkalFloorPlan from '@/src/assets/pdf_extracts/idimuzhikkal_floorplan.webp';
 
-import royalVillaRender from '@/src/assets/pdf_extracts/royalvilla_3d_render.png';
-import royalVillaSitePlan from '@/src/assets/pdf_extracts/royalvilla_siteplan.png';
-import royalVillaFloorPlan from '@/src/assets/pdf_extracts/royalvilla_floorplan.png';
+import royalVillaRender from '@/src/assets/pdf_extracts/royalvilla_3d_render.webp';
+import royalVillaSitePlan from '@/src/assets/pdf_extracts/royalvilla_siteplan.webp';
+import royalVillaFloorPlan from '@/src/assets/pdf_extracts/royalvilla_floorplan.webp';
 
 // High-end supporting engineering & credentials visuals
 import constructionRccImg from '@/src/assets/images/ks_construction_rcc_1793621557021.jpg';

@@ -21,7 +21,7 @@ export interface PageSeoConfig {
 
 export const PAGE_SEO: Record<AppRoute, PageSeoConfig> = {
   home: {
-    title: 'K S Associates | Construction Company in Feroke, Kozhikode – Survey & Civil Engineering',
+    title: 'K S Associates | Construction & Land Surveying, Feroke, Kerala',
     description:
       'K S Associates is a construction company in Feroke, Calicut offering building construction services, RCC structural works, and land surveying across Kerala.',
     image: '/og-image.jpg',
@@ -30,7 +30,7 @@ export const PAGE_SEO: Record<AppRoute, PageSeoConfig> = {
     type: 'website',
   },
   about: {
-    title: 'About K S Associates | Building Contractors in Calicut & Feroke, Kerala',
+    title: 'About K S Associates | Civil Engineers & Builders in Calicut',
     description:
       'About K S Associates, civil engineering and building contractors in Calicut and Feroke. Verified RCC subcontract experience at Govt. ITI Tuneri and land surveying.',
     image: '/og-image.jpg',
@@ -39,7 +39,7 @@ export const PAGE_SEO: Record<AppRoute, PageSeoConfig> = {
     type: 'website',
   },
   services: {
-    title: 'Building Construction & Land Surveying Services in Kerala | K S Associates',
+    title: 'Building Construction & Land Surveying | K S Associates',
     description:
       'Integrated building construction services, RCC structural contracting, and precision land surveying services in Feroke, Kozhikode, and Calicut.',
     image: '/og-construction.jpg',
@@ -48,7 +48,7 @@ export const PAGE_SEO: Record<AppRoute, PageSeoConfig> = {
     type: 'website',
   },
   projects: {
-    title: 'Construction & Surveying Projects Portfolio | K S Associates Kozhikode',
+    title: 'Construction & Surveying Projects | K S Associates Kozhikode',
     description:
       'Explore residential, villa, apartment, commercial building construction projects, and road survey works by K S Associates in Feroke, Kozhikode, and Kerala.',
     image: '/og-projects.jpg',
@@ -57,7 +57,7 @@ export const PAGE_SEO: Record<AppRoute, PageSeoConfig> = {
     type: 'website',
   },
   contact: {
-    title: 'Contact K S Associates | Construction Contractors in Feroke, Calicut (+91 99473 33150)',
+    title: 'Contact K S Associates | Feroke, Calicut (+91 99473 33150)',
     description:
       'Contact K S Associates at Farook Hospital Complex, Feroke, Calicut – 673631, Kerala. Call +91 99473 33150 or email ksassociatesferoke@gmail.com for construction & survey.',
     image: '/og-surveying.jpg',
@@ -168,6 +168,22 @@ export function buildPageJsonLd(pageKey: AppRoute): Record<string, unknown> {
           longitude: COMPANY_INFO.coordinates.lng,
         },
         areaServed: ['Feroke', 'Kozhikode', 'Calicut', 'Malappuram', 'Kerala'],
+        contactPoint: {
+          '@type': 'ContactPoint',
+          telephone: COMPANY_INFO.phone,
+          email: COMPANY_INFO.email,
+          contactType: 'customer service',
+          areaServed: 'IN-KL',
+          availableLanguage: ['English', 'Malayalam'],
+        },
+        openingHoursSpecification: [
+          {
+            '@type': 'OpeningHoursSpecification',
+            dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+            opens: '09:00',
+            closes: '18:00',
+          },
+        ],
       },
       {
         '@type': 'WebSite',

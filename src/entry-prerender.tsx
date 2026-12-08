@@ -9,13 +9,9 @@ import { renderToString } from 'react-dom/server';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { WhatsAppButton } from './components/WhatsAppButton';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { SvgSprite } from './components/Icon';
 import { Home } from './pages/Home';
-import { About } from './pages/About';
-import { Services } from './pages/Services';
-import { Projects } from './pages/Projects';
-import { Contact } from './pages/Contact';
-import { NotFound } from './pages/NotFound';
 import { AppRoute, VALID_PAGE_ROUTES } from './types/app';
 import {
   IS_STAGING,
@@ -28,33 +24,61 @@ const noop = () => {};
 
 export { VALID_PAGE_ROUTES, IS_STAGING, OFFICIAL_SITE_ORIGIN };
 
-export function prerenderRoute(route: AppRoute) {
+async function renderRouteHtml(route: AppRoute): Promise<string> {
+  let routeElement: React.ReactElement;
+
+  if (route === 'home') {
+    routeElement = (
+      <Home onNavigate={noop} onOpenProjectModal={noop} onOpenContactModal={noop} />
+    );
+  } else if (route === 'about') {
+    const { About } = await import('./pages/About');
+    routeElement = (
+      <About onNavigate={noop} onOpenContactModal={noop} onOpenProjectModal={noop} />
+    );
+  } else if (route === 'services') {
+    const { Services } = await import('./pages/Services');
+    routeElement = <Services onNavigate={noop} onOpenContactModal={noop} />;
+  } else if (route === 'projects') {
+    const { Projects } = await import('./pages/Projects');
+    routeElement = (
+      <Projects onOpenProjectModal={noop} onOpenContactModal={noop} onNavigate={noop} />
+    );
+  } else if (route === 'contact') {
+    const { Contact } = await import('./pages/Contact');
+    routeElement = <Contact />;
+  } else {
+    const { NotFound } = await import('./pages/NotFound');
+    routeElement = <NotFound onNavigate={noop} />;
+  }
+
+  return renderToString(
+    <ErrorBoundary>
+      <div className="ks-app-shell">
+        <SvgSprite />
+        <a href="#main-content" className="ks-skip-link">
+          Skip to main content
+        </a>
+        <Navbar currentPage={route} onNavigate={noop} onOpenContactModal={noop} />
+        <main id="main-content" tabIndex={-1} className="ks-main">
+          {route === 'home' && routeElement}
+          {route !== 'home' && routeElement}
+        </main>
+        <Footer onNavigate={noop} />
+        <WhatsAppButton />
+        {false}
+        {null}
+        {false}
+        {null}
+      </div>
+    </ErrorBoundary>
+  );
+}
+
+export async function prerenderRoute(route: AppRoute) {
   const { config, canonicalUrl, absoluteImageUrl, robotsContent } = getPageSeoConfig(route);
   const jsonLd = buildPageJsonLd(route);
-
-  const appHtml = renderToString(
-    <div className="ks-app-shell">
-      <SvgSprite />
-      <a href="#main-content" className="ks-skip-link">
-        Skip to main content
-      </a>
-      <Navbar currentPage={route} onNavigate={noop} onOpenContactModal={noop} />
-      <main id="main-content" tabIndex={-1} className="ks-main">
-        {route === 'home' && (
-          <Home onNavigate={noop} onOpenProjectModal={noop} onOpenContactModal={noop} />
-        )}
-        {route === 'about' && <About onNavigate={noop} onOpenContactModal={noop} />}
-        {route === 'services' && <Services onNavigate={noop} onOpenContactModal={noop} />}
-        {route === 'projects' && (
-          <Projects onOpenProjectModal={noop} onOpenContactModal={noop} onNavigate={noop} />
-        )}
-        {route === 'contact' && <Contact />}
-        {route === 'not-found' && <NotFound onNavigate={noop} />}
-      </main>
-      <Footer onNavigate={noop} />
-      <WhatsAppButton />
-    </div>
-  );
+  const appHtml = await renderRouteHtml(route);
 
   return {
     route,

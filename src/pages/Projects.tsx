@@ -95,14 +95,14 @@ export const Projects: React.FC<ProjectsProps> = ({
           </div>
 
           {/* Status Filter */}
-          <div className="flex items-center gap-2 text-xs shrink-0">
-            <span className="text-[#595B53] uppercase font-semibold tracking-wider text-[11px]">
+          <div className="flex items-center gap-2 text-xs min-w-0 max-w-full">
+            <span className="text-[#595B53] uppercase font-semibold tracking-wider text-[11px] shrink-0">
               Status:
             </span>
             <div
               role="group"
               aria-label="Filter projects by status"
-              className="flex items-center gap-1 bg-[#ECEAE2] p-1 rounded-[3px] border border-[#292B27]/8 overflow-x-auto"
+              className="flex items-center gap-1 bg-[#ECEAE2] p-1 rounded-[3px] border border-[#292B27]/8 overflow-x-auto max-w-full"
             >
               {(['all', 'Ongoing', 'Upcoming', 'Completed', 'Proposed'] as const).map((status) => (
                 <button
@@ -151,7 +151,7 @@ export const Projects: React.FC<ProjectsProps> = ({
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {filteredProjects.map((project) => (
+            {filteredProjects.map((project, index) => (
               <article
                 key={project.id}
                 className="ks-card ks-interactive-card group"
@@ -200,10 +200,12 @@ export const Projects: React.FC<ProjectsProps> = ({
                         <img
                           src={project.image}
                           alt={`${project.title} in ${project.location} — ${project.projectType} exterior elevation`}
-                          width={1280}
-                          height={778}
-                          loading="lazy"
+                          width={880}
+                          height={535}
+                          loading={index < 3 ? 'eager' : 'lazy'}
+                          fetchPriority={index === 0 ? 'high' : undefined}
                           decoding="async"
+                          referrerPolicy="no-referrer"
                           className="ks-card__img"
                         />
                       </picture>

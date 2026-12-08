@@ -5,7 +5,7 @@
  */
 
 import React, { useEffect } from 'react';
-import { COMPANY_INFO, CREDENTIALS_DATA, ProjectItem } from '../data/company';
+import { COMPANY_INFO, CREDENTIALS_DATA } from '../data/company';
 import { PageRoute, ServiceCategory } from '../types/app';
 import constructionRccImg from '@/src/assets/images/ks_construction_rcc_1793621557021.jpg';
 import surveyingSiteImg from '@/src/assets/images/ks_surveying_site_1793621570744.jpg';
@@ -16,7 +16,6 @@ import { Icon } from '../components/Icon';
 interface ServicesProps {
   onNavigate: (page: PageRoute, hashSection?: string) => void;
   onOpenContactModal: (service?: ServiceCategory) => void;
-  onOpenProjectModal?: (project: ProjectItem) => void;
 }
 
 export const Services: React.FC<ServicesProps> = ({
@@ -62,13 +61,13 @@ export const Services: React.FC<ServicesProps> = ({
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
             <div className="lg:col-span-6 space-y-5">
-              <h2 className="text-3xl sm:text-4xl lg:text-[42px] font-heading font-semibold text-[#343A24]">
+              <h2 className="ks-heading-lg">
                 Construction Solutions
               </h2>
 
-              <p className="text-base sm:text-lg text-[#292B27] font-medium leading-relaxed border-l-2 border-[#C6A65B] pl-4">
-                "From structural execution to building construction, K S Associates focuses on planned execution, engineering standards and quality-oriented construction work."
-              </p>
+              <blockquote className="text-base sm:text-lg text-[#292B27] font-medium leading-relaxed p-4 bg-[#F5F4EF] rounded-[2px] border border-[#292B27]/12">
+                &ldquo;From structural execution to building construction, K S Associates focuses on planned execution, engineering standards and quality-oriented construction work.&rdquo;
+              </blockquote>
 
               <p className="text-sm text-[#4A4D46] leading-relaxed">
                 We handle comprehensive civil construction works with an unwavering focus on structural stability. The firm has documented subcontract experience covering RCC foundations, column placement, beam alignment, and suspended slab casting on public infrastructure in Kerala.
@@ -132,10 +131,11 @@ export const Services: React.FC<ServicesProps> = ({
                   <img
                     src={constructionRccImg}
                     alt="RCC structural framework and building construction execution in Kozhikode by K S Associates"
-                    width={1376}
-                    height={768}
+                    width={880}
+                    height={491}
                     loading="lazy"
                     decoding="async"
+                    referrerPolicy="no-referrer"
                     className="w-full h-full object-cover"
                   />
                 </picture>
@@ -164,27 +164,28 @@ export const Services: React.FC<ServicesProps> = ({
                   <img
                     src={surveyingSiteImg}
                     alt="Land surveying and boundary demarcation in Calicut by K S Associates"
-                    width={1376}
-                    height={768}
+                    width={880}
+                    height={491}
                     loading="lazy"
                     decoding="async"
+                    referrerPolicy="no-referrer"
                     className="w-full h-full object-cover"
                   />
                 </picture>
                 <div className="absolute bottom-3 left-3 bg-[#343A24] text-white text-xs px-2.5 py-1 rounded-[2px] font-semibold uppercase tracking-wider">
-                  Site Measurement & Topographic Baselines
+                  Site Measurement &amp; Topographic Baselines
                 </div>
               </div>
             </div>
 
             <div className="lg:col-span-6 order-1 lg:order-2 space-y-5">
-              <h2 className="text-3xl sm:text-4xl lg:text-[42px] font-heading font-semibold text-[#343A24]">
+              <h2 className="ks-heading-lg">
                 Surveying Services
               </h2>
 
-              <p className="text-base sm:text-lg text-[#292B27] font-medium leading-relaxed border-l-2 border-[#C6A65B] pl-4">
-                "Accurate surveying and site measurements form an essential foundation for informed planning and development."
-              </p>
+              <blockquote className="text-base sm:text-lg text-[#292B27] font-medium leading-relaxed p-4 bg-[#F5F4EF] rounded-[2px] border border-[#292B27]/12">
+                &ldquo;Accurate surveying and site measurements form an essential foundation for informed planning and development.&rdquo;
+              </blockquote>
 
               <p className="text-sm text-[#4A4D46] leading-relaxed">
                 Before architects place a room or civil engineers begin site work, the physical terrain and boundaries must be established without ambiguity. Using Total Station, DGPS, aerial, and satellite workflows, our surveying operations cover topographical and contour mapping, road and route surveys, pile and column setting-out, earthwork quantity calculation, as-built documentation, and land development layouts across Kerala.
@@ -237,9 +238,9 @@ export const Services: React.FC<ServicesProps> = ({
             </span>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 text-xs text-[#4A4D46]">
               <div className="p-4 bg-[#F5F4EF] rounded-[2px] border border-[#292B27]/8 space-y-1.5">
-                <strong className="text-[#343A24] block text-sm font-heading">
+                <h3 className="text-[#343A24] block text-sm font-heading font-semibold">
                   Digital Land Survey
-                </strong>
+                </h3>
                 <ul className="space-y-1 leading-relaxed">
                   <li>• Topographical Survey &amp; Contour Mapping</li>
                   <li>• Plot Boundary &amp; Perimeter Surveys</li>
@@ -248,9 +249,9 @@ export const Services: React.FC<ServicesProps> = ({
               </div>
 
               <div className="p-4 bg-[#F5F4EF] rounded-[2px] border border-[#292B27]/8 space-y-1.5">
-                <strong className="text-[#343A24] block text-sm font-heading">
+                <h3 className="text-[#343A24] block text-sm font-heading font-semibold">
                   Road &amp; Route Surveys
-                </strong>
+                </h3>
                 <ul className="space-y-1 leading-relaxed">
                   <li>• Highway / Road Surveys &amp; Quantity Estimation</li>
                   <li>• DPR Preparation &amp; Project Feasibility Studies</li>
@@ -259,9 +260,9 @@ export const Services: React.FC<ServicesProps> = ({
               </div>
 
               <div className="p-4 bg-[#F5F4EF] rounded-[2px] border border-[#292B27]/8 space-y-1.5">
-                <strong className="text-[#343A24] block text-sm font-heading">
+                <h3 className="text-[#343A24] block text-sm font-heading font-semibold">
                   Satellite &amp; Aerial Surveys
-                </strong>
+                </h3>
                 <ul className="space-y-1 leading-relaxed">
                   <li>• Aerial Survey &amp; GPS Control Point Marking</li>
                   <li>• Locating Site on Google Maps</li>
@@ -270,9 +271,9 @@ export const Services: React.FC<ServicesProps> = ({
               </div>
 
               <div className="p-4 bg-[#F5F4EF] rounded-[2px] border border-[#292B27]/8 space-y-1.5">
-                <strong className="text-[#343A24] block text-sm font-heading">
+                <h3 className="text-[#343A24] block text-sm font-heading font-semibold">
                   Setting Out &amp; Documentation
-                </strong>
+                </h3>
                 <ul className="space-y-1 leading-relaxed">
                   <li>• Pile Point, Column Points &amp; Plot Points Marking</li>
                   <li>• Vertical Checking &amp; Vertical Points Setting Out</li>
@@ -281,9 +282,9 @@ export const Services: React.FC<ServicesProps> = ({
               </div>
 
               <div className="p-4 bg-[#F5F4EF] rounded-[2px] border border-[#292B27]/8 space-y-1.5">
-                <strong className="text-[#343A24] block text-sm font-heading">
+                <h3 className="text-[#343A24] block text-sm font-heading font-semibold">
                   Earthwork &amp; Specialized Surveys
-                </strong>
+                </h3>
                 <ul className="space-y-1 leading-relaxed">
                   <li>• Earth Cutting, Filling &amp; Quantity Calculation</li>
                   <li>• Underwater Bathymetric Surveys</li>
@@ -291,9 +292,9 @@ export const Services: React.FC<ServicesProps> = ({
               </div>
 
               <div className="p-4 bg-[#F5F4EF] rounded-[2px] border border-[#292B27]/8 space-y-1.5">
-                <strong className="text-[#343A24] block text-sm font-heading">
+                <h3 className="text-[#343A24] block text-sm font-heading font-semibold">
                   Land Development, PMC &amp; Training
-                </strong>
+                </h3>
                 <ul className="space-y-1 leading-relaxed">
                   <li>• Plot Layout Designing &amp; Estimation</li>
                   <li>• Site Supervision &amp; Development Coordination</li>

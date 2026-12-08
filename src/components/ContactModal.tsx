@@ -43,9 +43,9 @@ export const ContactModal: React.FC<ContactModalProps> = ({
       >
         <div className="flex items-center justify-between px-6 py-4 bg-[#343A24] text-white border-b border-[#C6A65B]/20">
           <div>
-            <h3 id={titleId} className="font-heading text-lg sm:text-xl font-semibold text-white">
+            <h2 id={titleId} className="font-heading text-lg sm:text-xl font-semibold text-white">
               Direct WhatsApp Consultation
-            </h3>
+            </h2>
             <p className="ks-kicker ks-kicker--light ks-kicker--compact">
               K S Associates · Instant Engineering Brief
             </p>

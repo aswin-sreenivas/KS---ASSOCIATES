@@ -8,15 +8,16 @@ import React from 'react';
 import { COMPANY_INFO, ProjectItem } from '../data/company';
 import { PageRoute, ServiceCategory } from '../types/app';
 import { ClientsSection } from '../components/ClientsSection';
-import { CertificatesAwardsSection } from '../components/CertificatesAwardsSection';
 import heroImg1 from '@/src/assets/images/ks_hero_render_1793621473732.jpg';
 import constructionRccImg from '@/src/assets/images/ks_construction_rcc_1793621557021.jpg';
 import surveyingSiteImg from '@/src/assets/images/ks_surveying_site_1793621570744.jpg';
 import cadDrawingImg from '@/src/assets/pdf_extracts/royalvilla_floorplan.webp';
+import managerPortraitImg from '@/src/assets/images/ks_manager_portrait_1796747172025.jpg';
 import heroImg1Webp from '@/src/assets/optimized/ks_hero_render.webp';
 import constructionRccWebp from '@/src/assets/optimized/ks_construction_rcc.webp';
 import surveyingSiteWebp from '@/src/assets/optimized/ks_surveying_site.webp';
 import cadDrawingWebp from '@/src/assets/optimized/royalvilla_floorplan.webp';
+import managerPortraitWebp from '@/src/assets/optimized/ks_manager_portrait.webp';
 import { Icon } from '../components/Icon';
 
 interface AboutProps {
@@ -46,6 +47,43 @@ export const About: React.FC<AboutProps> = ({
       </section>
 
       <div className="corporate-container space-y-20 sm:space-y-24">
+        {/* SECTION: Engineering Manager */}
+        <section aria-labelledby="manager-heading" className="ks-leader-card">
+          <figure className="ks-leader-portrait sm:w-32">
+            <picture className="block w-full h-full">
+              <source srcSet={managerPortraitWebp} type="image/webp" />
+              <img
+                src={managerPortraitImg}
+                alt="Operations and Engineering Manager at K S Associates in Feroke"
+                width={640}
+                height={857}
+                loading="eager"
+                decoding="async"
+                referrerPolicy="no-referrer"
+              />
+            </picture>
+          </figure>
+
+          <div className="ks-leader__body">
+            <span className="ks-kicker ks-kicker--light ks-kicker--compact">
+              Operations &amp; Site Lead
+            </span>
+            <h2 id="manager-heading" className="ks-leader__name">
+              Engineering Manager
+            </h2>
+            <p className="ks-leader__bio max-w-3xl">
+              Directs daily field execution, Total Station &amp; DGPS land survey coordination, CAD working-drawing verification, and timely project handovers across residential, commercial, and institutional sites.
+            </p>
+            <p className="ks-leader__meta">
+              <span>Site &amp; Survey Operations</span>
+              <span aria-hidden="true">·</span>
+              <span className="font-numeric">10+ Years Field Experience</span>
+              <span aria-hidden="true">·</span>
+              <span>Kozhikode &amp; Malappuram</span>
+            </p>
+          </div>
+        </section>
+
         {/* SECTION 1: Company Introduction */}
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
           <div className="lg:col-span-7 space-y-6">
@@ -72,14 +110,14 @@ export const About: React.FC<AboutProps> = ({
 
             <div className="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs text-[#292B27]">
               <div className="p-4 bg-white rounded-[2px] border border-[#292B27]/10 space-y-1.5">
-                <span className="text-[#9B7E38] text-[11px] uppercase tracking-wider block font-semibold">
+                <span className="text-[#7D6326] text-[11px] uppercase tracking-wider block font-semibold">
                   CALL &amp; WHATSAPP DESK
                 </span>
                 <div className="text-[#4A4D46] leading-relaxed space-y-1">
                   <div>
                     <a
                       href={`tel:${COMPANY_INFO.phone}`}
-                      className="font-numeric font-bold text-[#292B27] hover:text-[#9B7E38]"
+                      className="font-numeric font-bold text-[#292B27] hover:text-[#7D6326]"
                     >
                       {COMPANY_INFO.displayPhone}
                     </a>
@@ -99,7 +137,7 @@ export const About: React.FC<AboutProps> = ({
                 </div>
               </div>
               <div className="p-4 bg-white rounded-[2px] border border-[#292B27]/10 space-y-1">
-                <span className="text-[#9B7E38] text-[11px] uppercase tracking-wider block font-semibold">
+                <span className="text-[#7D6326] text-[11px] uppercase tracking-wider block font-semibold">
                   REGISTERED OFFICE
                 </span>
                 <span className="text-[#4A4D46] leading-relaxed block">
@@ -116,10 +154,12 @@ export const About: React.FC<AboutProps> = ({
                 <img
                   src={heroImg1}
                   alt="K S Associates residential elevation and architectural design in Feroke, Calicut"
-                  width={1376}
-                  height={768}
-                  loading="lazy"
+                  width={1280}
+                  height={714}
+                  loading="eager"
+                  fetchPriority="high"
                   decoding="async"
+                  referrerPolicy="no-referrer"
                   className="w-full h-full object-cover"
                 />
               </picture>
@@ -144,10 +184,11 @@ export const About: React.FC<AboutProps> = ({
                 <img
                   src={constructionRccImg}
                   alt="Structural concrete framing and site engineering execution by K S Associates"
-                  width={1376}
-                  height={768}
+                  width={880}
+                  height={491}
                   loading="lazy"
                   decoding="async"
+                  referrerPolicy="no-referrer"
                   className="w-full h-full object-cover"
                 />
               </picture>
@@ -170,7 +211,7 @@ export const About: React.FC<AboutProps> = ({
                   </span>
                   <h2
                     id="vision-mission-heading"
-                    className="text-2xl sm:text-3xl font-heading font-semibold tracking-tight text-white"
+                    className="text-2xl sm:text-3xl font-heading font-semibold tracking-tight text-white text-balance"
                   >
                     Vision, Mission &amp; Core Values
                   </h2>
@@ -291,10 +332,11 @@ export const About: React.FC<AboutProps> = ({
                   <img
                     src={constructionRccImg}
                     alt="RCC structural framework and concrete slab construction in Kozhikode by K S Associates"
-                    width={1376}
-                    height={768}
+                    width={880}
+                    height={491}
                     loading="lazy"
                     decoding="async"
+                    referrerPolicy="no-referrer"
                     className="w-full h-full object-cover"
                   />
                 </picture>
@@ -305,10 +347,11 @@ export const About: React.FC<AboutProps> = ({
                   <img
                     src={surveyingSiteImg}
                     alt="Precision land surveying and site boundary measurement in Calicut by K S Associates"
-                    width={1376}
-                    height={768}
+                    width={880}
+                    height={491}
                     loading="lazy"
                     decoding="async"
+                    referrerPolicy="no-referrer"
                     className="w-full h-full object-cover"
                   />
                 </picture>
@@ -319,10 +362,11 @@ export const About: React.FC<AboutProps> = ({
                   <img
                     src={cadDrawingImg}
                     alt="Architectural working CAD floor plans and structural blueprint drafting by K S Associates"
-                    width={1376}
-                    height={768}
+                    width={1000}
+                    height={567}
                     loading="lazy"
                     decoding="async"
+                    referrerPolicy="no-referrer"
                     className="w-full h-full object-cover"
                   />
                 </picture>
@@ -332,10 +376,10 @@ export const About: React.FC<AboutProps> = ({
 
           <div className="lg:col-span-6 order-1 lg:order-2 space-y-6">
             <div className="space-y-2">
-              <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[#9B7E38]">
+              <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[#7D6326]">
                 Section <span className="font-numeric">04</span> · Core Competencies
               </span>
-              <h2 className="text-3xl sm:text-4xl font-heading font-semibold text-[#343A24]">
+              <h2 className="ks-heading-lg">
                 Our Expertise
               </h2>
             </div>
@@ -371,10 +415,10 @@ export const About: React.FC<AboutProps> = ({
         {/* SECTION 5 & 6: Our Commitment & Our Work Philosophy */}
         <section className="grid grid-cols-1 md:grid-cols-2 gap-8">
           <div className="p-6 sm:p-8 bg-[#F5F4EF] rounded-[2px] border border-[#292B27]/10 space-y-4">
-            <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[#9B7E38]">
+            <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[#7D6326]">
               Section <span className="font-numeric">05</span> · Quality Standards
             </span>
-            <h2 className="text-2xl sm:text-3xl font-heading font-semibold text-[#343A24]">
+            <h2 className="text-2xl sm:text-3xl font-heading font-semibold text-[#343A24] text-balance">
               Our Commitment
             </h2>
             <div className="space-y-3 text-xs sm:text-sm text-[#4A4D46] leading-relaxed">
@@ -388,10 +432,10 @@ export const About: React.FC<AboutProps> = ({
           </div>
 
           <div className="p-6 sm:p-8 bg-[#F5F4EF] rounded-[2px] border border-[#292B27]/10 space-y-4">
-            <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[#9B7E38]">
+            <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[#7D6326]">
               Section <span className="font-numeric">06</span> · Ethos
             </span>
-            <h2 className="text-2xl sm:text-3xl font-heading font-semibold text-[#343A24]">
+            <h2 className="text-2xl sm:text-3xl font-heading font-semibold text-[#343A24] text-balance">
               Our Work Philosophy
             </h2>
             <div className="space-y-3 text-xs sm:text-sm text-[#4A4D46] leading-relaxed">
@@ -407,14 +451,6 @@ export const About: React.FC<AboutProps> = ({
 
       </div>
 
-      {/* CERTIFICATES & AWARDS SHOWCASE */}
-      <div className="mt-20">
-        <CertificatesAwardsSection
-          onOpenContactModal={onOpenContactModal}
-          bgClass="bg-white"
-        />
-      </div>
-
       {/* CLIENTS ROSTER SHOWCASE */}
       <ClientsSection
         variant="compact"
@@ -427,7 +463,7 @@ export const About: React.FC<AboutProps> = ({
       <div className="corporate-container pt-16">
         <section className="p-6 sm:p-12 bg-[#343A24] text-white rounded-[2px] flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div className="space-y-1.5 max-w-xl">
-            <h2 className="text-2xl sm:text-3xl font-heading font-semibold text-white">
+            <h2 className="text-2xl sm:text-3xl font-heading font-semibold text-white text-balance">
               Ready to Discuss Your Project with Our Engineers?
             </h2>
             <p className="text-xs sm:text-sm text-white/80">

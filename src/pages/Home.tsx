@@ -87,9 +87,12 @@ export const Home: React.FC<HomeProps> = ({
   const [secondarySlidesReady, setSecondarySlidesReady] = useState(false);
 
   useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return;
+    }
     const readyTimer = window.setTimeout(() => {
       setSecondarySlidesReady(true);
-    }, 1500);
+    }, 4500);
     const interval = window.setInterval(() => {
       setSecondarySlidesReady(true);
       setActiveHeroSlide((prev) => (prev + 1) % HERO_SLIDES.length);
@@ -127,6 +130,7 @@ export const Home: React.FC<HomeProps> = ({
                   loading="eager"
                   fetchPriority={idx === 0 ? 'high' : 'low'}
                   decoding="async"
+                  referrerPolicy="no-referrer"
                   className="ks-hero__img"
                 />
               </picture>
@@ -271,10 +275,11 @@ export const Home: React.FC<HomeProps> = ({
                     <img
                       src={service.image}
                       alt={`${service.title} service in Feroke, Calicut — ${service.highlightText}`}
-                      width={1280}
-                      height={800}
+                      width={880}
+                      height={491}
                       loading="lazy"
                       decoding="async"
+                      referrerPolicy="no-referrer"
                       className="ks-card__img"
                     />
                   </picture>
@@ -342,10 +347,11 @@ export const Home: React.FC<HomeProps> = ({
                     <img
                       src={project.image}
                       alt={`${project.title} in ${project.location} — ${project.projectType} elevation and site plans`}
-                      width={1280}
-                      height={778}
+                      width={880}
+                      height={535}
                       loading="lazy"
                       decoding="async"
+                      referrerPolicy="no-referrer"
                       className="ks-card__img"
                     />
                   </picture>
@@ -380,7 +386,7 @@ export const Home: React.FC<HomeProps> = ({
                     type="button"
                     onClick={() => onOpenProjectModal(project)}
                     className="ks-link-action ks-stretched-trigger"
-                    aria-label={`View drawings and details for ${project.title}`}
+                    aria-label={`View Drawings & Details — ${project.title}`}
                   >
                     View Drawings &amp; Details
                     <Icon name="arrow-right" />

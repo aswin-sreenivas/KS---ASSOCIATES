@@ -43,6 +43,7 @@ export const ClientsSection: React.FC<ClientsSectionProps> = ({
   const [activeSector, setActiveSector] = useState<SectorFilter>('all');
   const [imageFailed, setImageFailed] = useState(false);
   const [isHydrated, setIsHydrated] = useState(false);
+  const [isMarqueePaused, setIsMarqueePaused] = useState(false);
 
   useEffect(() => {
     setIsHydrated(true);
@@ -91,17 +92,17 @@ export const ClientsSection: React.FC<ClientsSectionProps> = ({
                 </p>
               </div>
 
-              <div className="grid grid-cols-3 gap-4 pt-5 border-t border-[#292B27]/10">
+              <div className="grid grid-cols-1 min-[380px]:grid-cols-3 gap-4 pt-5 border-t border-[#292B27]/10">
                 <div>
-                  <div className="font-numeric text-2xl sm:text-3xl text-[#343A24]">{CLIENTS.length}+</div>
+                  <div className="font-numeric text-xl sm:text-2xl md:text-3xl text-[#343A24]">{CLIENTS.length}+</div>
                   <div className="ks-card__note">Featured Client Records</div>
                 </div>
                 <div>
-                  <div className="font-numeric text-2xl sm:text-3xl text-[#343A24]">350 km</div>
+                  <div className="font-numeric text-xl sm:text-2xl md:text-3xl text-[#343A24]">350 km</div>
                   <div className="ks-card__note">Survey Corridor Scope</div>
                 </div>
                 <div>
-                  <div className="font-numeric text-2xl sm:text-3xl text-[#343A24]">10+ yrs</div>
+                  <div className="font-numeric text-xl sm:text-2xl md:text-3xl text-[#343A24]">10+ yrs</div>
                   <div className="ks-card__note">Engineering Practice</div>
                 </div>
               </div>
@@ -125,8 +126,8 @@ export const ClientsSection: React.FC<ClientsSectionProps> = ({
                     <img
                       src={clientHandoverImg}
                       alt="K S Associates civil engineers reviewing architectural floor plans and structural layouts with building clients on site"
-                      width={1376}
-                      height={768}
+                      width={880}
+                      height={491}
                       loading="lazy"
                       decoding="async"
                       referrerPolicy="no-referrer"
@@ -155,30 +156,42 @@ export const ClientsSection: React.FC<ClientsSectionProps> = ({
           </div>
         )}
 
-        <div
-          role="group"
-          aria-label="Filter clients by sector"
-          className={`ks-tab-bar ${isWhiteSection ? 'ks-tab-bar--ivory' : ''}`}
-        >
-          {SECTOR_TABS.map((tab) => {
-            const count =
-              tab.id === 'all'
-                ? CLIENTS.length
-                : CLIENTS.filter((c) => c.sector === tab.id).length;
-            const isActive = activeSector === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                aria-pressed={isActive}
-                onClick={() => setActiveSector(tab.id)}
-                className={`ks-tab-btn ${isActive ? 'ks-tab-btn--active' : ''}`}
-              >
-                {tab.label}
-                <span className="ks-tab-count">({count})</span>
-              </button>
-            );
-          })}
+        <div className="ks-marquee-controls">
+          <div
+            role="group"
+            aria-label="Filter clients by sector"
+            className={`ks-tab-bar ${isWhiteSection ? 'ks-tab-bar--ivory' : ''}`}
+          >
+            {SECTOR_TABS.map((tab) => {
+              const count =
+                tab.id === 'all'
+                  ? CLIENTS.length
+                  : CLIENTS.filter((c) => c.sector === tab.id).length;
+              const isActive = activeSector === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  aria-pressed={isActive}
+                  onClick={() => setActiveSector(tab.id)}
+                  className={`ks-tab-btn ${isActive ? 'ks-tab-btn--active' : ''}`}
+                >
+                  {tab.label}
+                  <span className="ks-tab-count">({count})</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            aria-pressed={isMarqueePaused}
+            onClick={() => setIsMarqueePaused((prev) => !prev)}
+            className="ks-pause-btn"
+          >
+            <Icon name={isMarqueePaused ? 'play' : 'pause'} className="ks-icon" />
+            <span>{isMarqueePaused ? 'Resume Showcase' : 'Pause Showcase'}</span>
+          </button>
         </div>
 
         <div className="marquee-viewport" aria-label="Client roster continuous showcase">
@@ -191,7 +204,12 @@ export const ClientsSection: React.FC<ClientsSectionProps> = ({
             className={`ks-fade-edge ${isWhiteSection ? 'ks-fade-edge--right-white' : 'ks-fade-edge--right'}`}
           />
 
-          <div key={activeSector} className={isHydrated ? 'marquee-track-slow' : 'flex'}>
+          <div
+            key={activeSector}
+            className={`${isHydrated ? 'marquee-track-slow' : 'flex'} ${
+              isMarqueePaused ? 'marquee-paused' : ''
+            }`.trim()}
+          >
             {renderPasses.map((passIndex) => {
               const isDuplicatePass = passIndex === 1;
               return (
@@ -237,7 +255,7 @@ export const ClientsSection: React.FC<ClientsSectionProps> = ({
                               <Icon name="building" className="ks-icon ks-icon--gold" />
                               <span className="truncate">{client.projectTitle}</span>
                             </p>
-                            <p className="font-numeric text-[#9B7E38] text-[11px] truncate">
+                            <p className="font-numeric text-[#7D6326] text-[11px] truncate">
                               {client.deliverableMetric}
                             </p>
                           </div>

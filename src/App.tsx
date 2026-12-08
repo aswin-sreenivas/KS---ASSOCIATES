@@ -261,7 +261,6 @@ export default function App() {
                 <PreloadedServices
                   onNavigate={handleNavigate}
                   onOpenContactModal={handleOpenContactModal}
-                  onOpenProjectModal={setSelectedProject}
                 />
               );
             }
@@ -300,7 +299,6 @@ export default function App() {
                   <Services
                     onNavigate={handleNavigate}
                     onOpenContactModal={handleOpenContactModal}
-                    onOpenProjectModal={setSelectedProject}
                   />
                 )}
                 {currentPage === 'projects' && (

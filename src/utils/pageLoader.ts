@@ -18,7 +18,6 @@ export interface AboutModuleProps {
 export interface ServicesModuleProps {
   onNavigate: (page: PageRoute, hashSection?: string) => void;
   onOpenContactModal: (service?: ServiceCategory) => void;
-  onOpenProjectModal?: (project: ProjectItem) => void;
 }
 
 export interface ProjectsModuleProps {

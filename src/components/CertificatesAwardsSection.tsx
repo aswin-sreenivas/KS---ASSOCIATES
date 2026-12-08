@@ -38,6 +38,7 @@ export const CertificatesAwardsSection: React.FC<CertificatesAwardsSectionProps>
   const [selectedRecord, setSelectedRecord] = useState<AwardCertificateItem | null>(null);
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
   const [isHydrated, setIsHydrated] = useState(false);
+  const [isMarqueePaused, setIsMarqueePaused] = useState(false);
   const modalRef = useRef<HTMLDivElement>(null);
   const modalTitleId = useId();
 
@@ -95,31 +96,43 @@ export const CertificatesAwardsSection: React.FC<CertificatesAwardsSectionProps>
             </p>
           </div>
 
-          <div
-            role="group"
-            aria-label="Filter certificates, awards, and client testimonials"
-            className={`ks-tab-bar ${isWhiteBg ? 'ks-tab-bar--ivory' : ''}`}
-          >
-            {[
-              { id: 'all' as const, label: 'All Records', count: CERTIFICATES_AND_AWARDS.length },
-              { id: 'testimonial' as const, label: 'Testimonials', count: testimonialCount },
-              { id: 'certificate' as const, label: 'Certificates', count: certificateCount },
-              { id: 'award' as const, label: 'Awards', count: awardCount },
-            ].map((tab) => {
-              const isActive = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  aria-pressed={isActive}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`ks-tab-btn ${isActive ? 'ks-tab-btn--active' : ''}`}
-                >
-                  {tab.label}
-                  <span className="ks-tab-count">({tab.count})</span>
-                </button>
-              );
-            })}
+          <div className="ks-marquee-controls">
+            <div
+              role="group"
+              aria-label="Filter certificates, awards, and client testimonials"
+              className={`ks-tab-bar ${isWhiteBg ? 'ks-tab-bar--ivory' : ''}`}
+            >
+              {[
+                { id: 'all' as const, label: 'All Records', count: CERTIFICATES_AND_AWARDS.length },
+                { id: 'testimonial' as const, label: 'Testimonials', count: testimonialCount },
+                { id: 'certificate' as const, label: 'Certificates', count: certificateCount },
+                { id: 'award' as const, label: 'Awards', count: awardCount },
+              ].map((tab) => {
+                const isActive = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    aria-pressed={isActive}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`ks-tab-btn ${isActive ? 'ks-tab-btn--active' : ''}`}
+                  >
+                    {tab.label}
+                    <span className="ks-tab-count">({tab.count})</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <button
+              type="button"
+              aria-pressed={isMarqueePaused}
+              onClick={() => setIsMarqueePaused((prev) => !prev)}
+              className="ks-pause-btn"
+            >
+              <Icon name={isMarqueePaused ? 'play' : 'pause'} className="ks-icon" />
+              <span>{isMarqueePaused ? 'Resume' : 'Pause'}</span>
+            </button>
           </div>
         </div>
 
@@ -171,7 +184,7 @@ export const CertificatesAwardsSection: React.FC<CertificatesAwardsSectionProps>
           <div
             key={activeTab}
             className={`${isHydrated ? 'marquee-track-long' : 'flex'} ${
-              selectedRecord ? 'marquee-paused' : ''
+              selectedRecord || isMarqueePaused ? 'marquee-paused' : ''
             }`.trim()}
           >
             {renderPasses.map((passIndex) => {
@@ -226,7 +239,7 @@ export const CertificatesAwardsSection: React.FC<CertificatesAwardsSectionProps>
 
                         <div className="ks-card__body">
                           <p className="ks-card__meta ks-card__meta--split">
-                            <span className="font-semibold text-[#9B7E38] truncate">
+                            <span className="font-semibold text-[#7D6326] truncate">
                               {isTestimonial ? item.location : item.referenceCode}
                             </span>
                             <span className="font-numeric shrink-0">
@@ -330,6 +343,9 @@ export const CertificatesAwardsSection: React.FC<CertificatesAwardsSectionProps>
                         <img
                           src={selectedRecord.image}
                           alt={selectedRecord.imageAlt}
+                          width={880}
+                          height={535}
+                          decoding="async"
                           referrerPolicy="no-referrer"
                           onError={() => markImageFailed(selectedRecord.id)}
                           className="ks-card__img"
@@ -347,9 +363,9 @@ export const CertificatesAwardsSection: React.FC<CertificatesAwardsSectionProps>
                             ? 'Recognition & Engineering Award'
                             : 'Certificate & Registration Record'}
                       </div>
-                      <h3 id={modalTitleId} className="text-2xl sm:text-3xl font-heading font-semibold text-[#343A24] leading-tight">
+                      <h2 id={modalTitleId} className="text-2xl sm:text-3xl font-heading font-semibold text-[#343A24] leading-tight">
                         {selectedRecord.title}
-                      </h3>
+                      </h2>
                       <p className="text-xs sm:text-sm text-[#4A4D46]">
                         {selectedRecord.category === 'testimonial' ? (
                           <>
@@ -386,23 +402,23 @@ export const CertificatesAwardsSection: React.FC<CertificatesAwardsSectionProps>
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
                     <div>
-                      <span className="text-[#77786F] block">
+                      <span className="text-[#5E6057] block">
                         {selectedRecord.category === 'testimonial' ? 'Client / Signatory' : 'Issuing Authority'}
                       </span>
                       <strong className="text-[#292B27] text-sm block mt-0.5">{selectedRecord.issuer}</strong>
                       {selectedRecord.issuerNote && (
-                        <span className="text-[11px] text-[#9B7E38] block mt-0.5">{selectedRecord.issuerNote}</span>
+                        <span className="text-[11px] text-[#7D6326] block mt-0.5">{selectedRecord.issuerNote}</span>
                       )}
                     </div>
                     <div>
-                      <span className="text-[#77786F] block">Date / Period</span>
+                      <span className="text-[#5E6057] block">Date / Period</span>
                       <strong className="font-numeric text-[#292B27] text-sm inline-flex items-center gap-1.5 mt-0.5">
                         <Icon name="calendar" className="ks-icon ks-icon--gold" />
                         {selectedRecord.date}
                       </strong>
                     </div>
                     <div>
-                      <span className="text-[#77786F] block">Location</span>
+                      <span className="text-[#5E6057] block">Location</span>
                       <strong className="text-[#292B27] text-sm inline-flex items-center gap-1.5 mt-0.5">
                         <Icon name="map-pin" className="ks-icon ks-icon--gold" />
                         <span>{selectedRecord.location}</span>

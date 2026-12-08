@@ -66,6 +66,42 @@ function buildRobotsTxtContent(isStaging, siteOrigin) {
   ].join('\n');
 }
 
+function buildSitemapXmlContent(routes, siteOrigin, lastModDate) {
+  const priorityMap = {
+    home: { path: '/', changefreq: 'weekly', priority: '1.0' },
+    about: { path: '/about/', changefreq: 'monthly', priority: '0.8' },
+    services: { path: '/services/', changefreq: 'weekly', priority: '0.9' },
+    projects: { path: '/projects/', changefreq: 'weekly', priority: '0.9' },
+    contact: { path: '/contact/', changefreq: 'monthly', priority: '0.8' },
+  };
+
+  const urlNodes = routes
+    .map((route) => {
+      const meta = priorityMap[route] || {
+        path: `/${route}/`,
+        changefreq: 'monthly',
+        priority: '0.7',
+      };
+      return [
+        '  <url>',
+        `    <loc>${siteOrigin}${meta.path}</loc>`,
+        `    <lastmod>${lastModDate}</lastmod>`,
+        `    <changefreq>${meta.changefreq}</changefreq>`,
+        `    <priority>${meta.priority}</priority>`,
+        '  </url>',
+      ].join('\n');
+    })
+    .join('\n');
+
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    urlNodes,
+    '</urlset>',
+    '',
+  ].join('\n');
+}
+
 async function main() {
   if (!fs.existsSync(templatePath)) {
     throw new Error('Client build output dist/index.html not found before prerendering.');
@@ -78,11 +114,17 @@ async function main() {
   const ssrModule = await import(pathToFileURL(ssrEntryPath).href);
   const { prerenderRoute, VALID_PAGE_ROUTES, IS_STAGING, OFFICIAL_SITE_ORIGIN } = ssrModule;
 
-  // Synchronize robots.txt in both public/ and dist/ from the single IS_STAGING constant
+  // Synchronize robots.txt and sitemap.xml in both public/ and dist/
   const robotsTxt = buildRobotsTxtContent(Boolean(IS_STAGING), OFFICIAL_SITE_ORIGIN);
   fs.writeFileSync(path.join(publicDir, 'robots.txt'), robotsTxt, 'utf8');
   fs.writeFileSync(path.join(distDir, 'robots.txt'), robotsTxt, 'utf8');
   console.log(`Generated robots.txt (IS_STAGING=${Boolean(IS_STAGING)})`);
+
+  const today = new Date().toISOString().slice(0, 10);
+  const sitemapXml = buildSitemapXmlContent(VALID_PAGE_ROUTES, OFFICIAL_SITE_ORIGIN, today);
+  fs.writeFileSync(path.join(publicDir, 'sitemap.xml'), sitemapXml, 'utf8');
+  fs.writeFileSync(path.join(distDir, 'sitemap.xml'), sitemapXml, 'utf8');
+  console.log(`Generated sitemap.xml (${VALID_PAGE_ROUTES.length} routes, lastmod=${today})`);
 
   const routesToPrerender = [...VALID_PAGE_ROUTES, 'not-found'];
   const routeOutputPaths = {
@@ -95,7 +137,7 @@ async function main() {
   };
 
   for (const route of routesToPrerender) {
-    const rendered = prerenderRoute(route);
+    const rendered = await prerenderRoute(route);
     let pageHtml = templateHtml;
 
     pageHtml = pageHtml.replace(
@@ -123,6 +165,14 @@ async function main() {
       /<script id="structured-data-jsonld" type="application\/ld\+json">[\s\S]*?<\/script>/i,
       () => `<script id="structured-data-jsonld" type="application/ld+json">\n    ${safeJsonLd}\n    </script>`
     );
+
+    if (route === 'home') {
+      const heroWebpMatch = rendered.appHtml.match(/srcSet="(\/assets\/ks_hero_render[^"]+\.webp)"/i);
+      if (heroWebpMatch) {
+        const heroPreloadTag = `    <link rel="preload" as="image" type="image/webp" href="${escapeHtmlAttr(heroWebpMatch[1])}" fetchpriority="high" />\n`;
+        pageHtml = pageHtml.replace('</head>', () => `${heroPreloadTag}  </head>`);
+      }
+    }
 
     if (!/<div id="root"><\/div>/i.test(pageHtml)) {
       throw new Error('Could not locate <div id="root"></div> mount point in dist/index.html.');

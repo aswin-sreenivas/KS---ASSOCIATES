@@ -31,7 +31,7 @@ export const Contact: React.FC = () => {
           <div className="lg:col-span-5 space-y-6">
             <div>
               <span className="ks-kicker">Official Registered Office</span>
-              <h2 className="ks-heading-lg mt-1">{COMPANY_INFO.fullName}</h2>
+              <h2 className="font-fancy-entry font-bold text-xl sm:text-2xl leading-tight text-[#343A24] mt-1">{COMPANY_INFO.fullName}</h2>
               <p className="ks-kicker ks-kicker--compact mt-1">{COMPANY_INFO.tagline}</p>
             </div>
 
@@ -66,7 +66,7 @@ export const Contact: React.FC = () => {
                   <span className="ks-card__note uppercase">Official Email</span>
                   <a
                     href={`mailto:${COMPANY_INFO.email}`}
-                    className="min-h-[44px] flex items-center text-sm font-semibold text-[#292B27] hover:text-[#9B7E38] break-all"
+                    className="min-h-[44px] flex items-center text-sm font-semibold text-[#292B27] hover:text-[#7D6326] break-all"
                   >
                     {COMPANY_INFO.email}
                   </a>
@@ -150,6 +150,7 @@ export const Contact: React.FC = () => {
               className="w-full h-full border-0"
               loading="lazy"
               referrerPolicy="no-referrer-when-downgrade"
+              sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
             />
           </div>
         </section>

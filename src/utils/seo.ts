@@ -83,6 +83,15 @@ export const PAGE_SEO: Record<AppRoute, PageSeoConfig> = {
     breadcrumbName: 'Contact',
     type: 'website',
   },
+  admin: {
+    title: 'Admin Portal | K S Associates',
+    description:
+      'Private management workspace for K S Associates administrators to update project statuses, certificates, and gallery photos.',
+    image: '/og-image.jpg',
+    imageAlt: 'K S Associates – Engineering Construction & Surveying',
+    breadcrumbName: 'Admin',
+    type: 'website',
+  },
   'not-found': {
     title: 'Page Not Found (404) | K S Associates',
     description:
@@ -95,7 +104,7 @@ export const PAGE_SEO: Record<AppRoute, PageSeoConfig> = {
 };
 
 export function getRobotsDirective(route: AppRoute): string {
-  if (IS_STAGING || route === 'not-found') {
+  if (IS_STAGING || route === 'not-found' || route === 'admin') {
     return 'noindex, nofollow';
   }
   return 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
@@ -111,12 +120,14 @@ export function getPageSeoConfig(pageKey: string): {
   const route: AppRoute =
     pageKey === 'not-found'
       ? 'not-found'
-      : isValidPageRoute(pageKey)
-        ? pageKey
-        : 'home';
+      : pageKey === 'admin'
+        ? 'admin'
+        : isValidPageRoute(pageKey)
+          ? pageKey
+          : 'home';
 
   const config = PAGE_SEO[route];
-  const canonicalPath = route === 'not-found' ? '/' : getRoutePath(route as PageRoute);
+  const canonicalPath = route === 'not-found' ? '/' : getRoutePath(route);
   const canonicalUrl = `${OFFICIAL_SITE_ORIGIN}${canonicalPath}`;
   const absoluteImageUrl =
     config.image.startsWith('http') || config.image.startsWith('data:')

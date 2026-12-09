@@ -12,24 +12,35 @@ interface ErrorBoundaryProps {
 
 interface ErrorBoundaryState {
   hasError: boolean;
+  isChunkError: boolean;
 }
 
 export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundaryState> {
   constructor(props: ErrorBoundaryProps) {
     super(props);
-    this.state = { hasError: false };
+    this.state = { hasError: false, isChunkError: false };
   }
 
-  static getDerivedStateFromError(): ErrorBoundaryState {
-    return { hasError: true };
+  static getDerivedStateFromError(error: Error): ErrorBoundaryState {
+    const msg = String(error?.message || '');
+    const isChunkError =
+      msg.includes('Failed to fetch dynamically imported module') ||
+      msg.includes('Importing a module script failed') ||
+      msg.includes('Loading chunk');
+    return { hasError: true, isChunkError };
   }
 
   componentDidCatch(error: Error, info: React.ErrorInfo) {
     console.error('Application rendering error:', error, info);
   }
 
+  handleReloadCurrent = () => {
+    this.setState({ hasError: false, isChunkError: false });
+    window.location.reload();
+  };
+
   handleReload = () => {
-    this.setState({ hasError: false });
+    this.setState({ hasError: false, isChunkError: false });
     window.location.assign('/');
   };
 
@@ -45,15 +56,26 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
               Unable to Display This View
             </h1>
             <p className="text-sm text-[#4A4D46] leading-relaxed">
-              An unexpected error occurred while loading this section. Please reload the page to continue.
+              {this.state.isChunkError
+                ? 'This page updated while open or encountered a temporary connection interruption. Reload to load the latest view.'
+                : 'An unexpected error occurred while loading this section. Please reload the page to continue.'}
             </p>
-            <button
-              type="button"
-              onClick={this.handleReload}
-              className="px-5 py-2.5 bg-[#343A24] text-[#C6A65B] hover:bg-[#242918] text-xs font-semibold uppercase tracking-wider rounded-[3px] transition-colors"
-            >
-              Return to Homepage
-            </button>
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+              <button
+                type="button"
+                onClick={this.handleReloadCurrent}
+                className="px-5 py-2.5 bg-[#343A24] text-[#C6A65B] hover:bg-[#242918] text-xs font-semibold uppercase tracking-wider rounded-[3px] transition-colors"
+              >
+                Reload Page
+              </button>
+              <button
+                type="button"
+                onClick={this.handleReload}
+                className="px-5 py-2.5 border border-[#292B27]/20 text-[#292B27] hover:bg-[#F5F4EF] text-xs font-semibold uppercase tracking-wider rounded-[3px] transition-colors"
+              >
+                Return to Homepage
+              </button>
+            </div>
           </div>
         </div>
       );

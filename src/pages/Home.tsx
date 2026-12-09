@@ -5,10 +5,11 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { COMPANY_INFO, SERVICES, PROJECTS, ProjectItem, ServiceItem } from '../data/company';
+import { COMPANY_INFO, SERVICES, ProjectItem, ServiceItem } from '../data/company';
 import { PageRoute, ServiceCategory } from '../types/app';
 import { CertificatesAwardsSection } from '../components/CertificatesAwardsSection';
 import { Icon } from '../components/Icon';
+import { useCmsData } from '../context/CmsDataContext';
 import heroImg1 from '@/src/assets/images/ks_hero_render_1793621473732.jpg';
 import heroImg2 from '@/src/assets/images/ks_hero_exterior_2_1793621489483.jpg';
 import heroImg1Webp from '@/src/assets/optimized/ks_hero_render.webp';
@@ -83,6 +84,7 @@ export const Home: React.FC<HomeProps> = ({
   onOpenProjectModal,
   onOpenContactModal,
 }) => {
+  const { projects } = useCmsData();
   const [activeHeroSlide, setActiveHeroSlide] = useState(0);
   const [secondarySlidesReady, setSecondarySlidesReady] = useState(false);
 
@@ -103,7 +105,7 @@ export const Home: React.FC<HomeProps> = ({
     };
   }, []);
 
-  const featuredProjects = PROJECTS.slice(0, 4);
+  const featuredProjects = projects.slice(0, 4);
 
   return (
     <div className="w-full">

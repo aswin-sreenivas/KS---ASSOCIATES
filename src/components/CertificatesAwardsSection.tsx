@@ -6,7 +6,6 @@
 
 import React, { useEffect, useMemo, useRef, useState, useId } from 'react';
 import {
-  SCROLL_CLIENTS_AND_AWARDS,
   SELMEC_CERTIFICATE_PDF,
   COMPANY_INFO,
   AwardCertificateItem,
@@ -14,6 +13,7 @@ import {
 import { ServiceCategory } from '../types/app';
 import { useDialogBehavior } from '../hooks/useDialogBehavior';
 import { Icon, IconName } from './Icon';
+import { useCmsData } from '../context/CmsDataContext';
 
 interface CertificatesAwardsSectionProps {
   onOpenContactModal?: (service?: ServiceCategory) => void;
@@ -34,6 +34,7 @@ export const CertificatesAwardsSection: React.FC<CertificatesAwardsSectionProps>
   onOpenContactModal,
   bgClass = 'ks-section--ivory',
 }) => {
+  const { scrollRecords } = useCmsData();
   const [activeTab, setActiveTab] = useState<ShowcaseFilter>('all');
   const [selectedRecord, setSelectedRecord] = useState<AwardCertificateItem | null>(null);
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
@@ -48,27 +49,32 @@ export const CertificatesAwardsSection: React.FC<CertificatesAwardsSectionProps>
 
   useDialogBehavior(Boolean(selectedRecord), () => setSelectedRecord(null), modalRef);
 
+  const primaryScrollAward = useMemo(
+    () => scrollRecords.find((item) => item.id === 'award-selmec-2026-pdf') || scrollRecords[0],
+    [scrollRecords]
+  );
+
   const awardCount = useMemo(
     () =>
-      SCROLL_CLIENTS_AND_AWARDS.filter(
+      scrollRecords.filter(
         (item) => item.category === 'award' || item.category === 'certificate'
       ).length,
-    []
+    [scrollRecords]
   );
   const clientCount = useMemo(
-    () => SCROLL_CLIENTS_AND_AWARDS.filter((item) => item.category === 'client').length,
-    []
+    () => scrollRecords.filter((item) => item.category === 'client').length,
+    [scrollRecords]
   );
 
   const filteredItems = useMemo(() => {
-    if (activeTab === 'all') return SCROLL_CLIENTS_AND_AWARDS;
+    if (activeTab === 'all') return scrollRecords;
     if (activeTab === 'award') {
-      return SCROLL_CLIENTS_AND_AWARDS.filter(
+      return scrollRecords.filter(
         (item) => item.category === 'award' || item.category === 'certificate'
       );
     }
-    return SCROLL_CLIENTS_AND_AWARDS.filter((item) => item.category === 'client');
-  }, [activeTab]);
+    return scrollRecords.filter((item) => item.category === 'client');
+  }, [scrollRecords, activeTab]);
 
   const trackItems = useMemo(() => {
     if (filteredItems.length === 1) {
@@ -110,7 +116,7 @@ export const CertificatesAwardsSection: React.FC<CertificatesAwardsSectionProps>
               className={`ks-tab-bar ${isWhiteBg ? 'ks-tab-bar--ivory' : ''}`}
             >
               {[
-                { id: 'all' as const, label: 'All', count: SCROLL_CLIENTS_AND_AWARDS.length },
+                { id: 'all' as const, label: 'All', count: scrollRecords.length },
                 { id: 'client' as const, label: 'Clients', count: clientCount },
                 { id: 'award' as const, label: 'Awards', count: awardCount },
               ].map((tab) => {
@@ -165,7 +171,7 @@ export const CertificatesAwardsSection: React.FC<CertificatesAwardsSectionProps>
           <div className="ks-feature-banner__cta flex-wrap gap-3">
             <button
               type="button"
-              onClick={() => setSelectedRecord(SCROLL_CLIENTS_AND_AWARDS[0])}
+              onClick={() => primaryScrollAward && setSelectedRecord(primaryScrollAward)}
               className="ks-btn ks-btn--gold"
             >
               Inspect Official Record

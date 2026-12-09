@@ -6,7 +6,6 @@
 
 import React, { useMemo, useRef, useState, useId } from 'react';
 import {
-  CERTIFICATES_AND_AWARDS,
   CREDENTIALS_DATA,
   SELMEC_CERTIFICATE_PDF,
   COMPANY_INFO,
@@ -15,6 +14,7 @@ import {
 import { PageRoute, ServiceCategory } from '../types/app';
 import { useDialogBehavior } from '../hooks/useDialogBehavior';
 import { Icon, IconName } from '../components/Icon';
+import { useCmsData } from '../context/CmsDataContext';
 
 interface AwardsProps {
   onNavigate: (page: PageRoute, hashSection?: string) => void;
@@ -33,6 +33,7 @@ function getRecordMeta(category: AwardCertificateItem['category']): {
 }
 
 export const Awards: React.FC<AwardsProps> = ({ onNavigate, onOpenContactModal }) => {
+  const { awards } = useCmsData();
   const [activeFilter, setActiveFilter] = useState<AwardsFilter>('all');
   const [selectedRecord, setSelectedRecord] = useState<AwardCertificateItem | null>(null);
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
@@ -41,20 +42,25 @@ export const Awards: React.FC<AwardsProps> = ({ onNavigate, onOpenContactModal }
 
   useDialogBehavior(Boolean(selectedRecord), () => setSelectedRecord(null), modalRef);
 
+  const primaryCertificate = useMemo(
+    () => awards.find((item) => item.id === 'cert-selmec-iti-tuneri') || awards[0],
+    [awards]
+  );
+
   const counts = useMemo(
     () => ({
-      all: CERTIFICATES_AND_AWARDS.length,
-      award: CERTIFICATES_AND_AWARDS.filter((i) => i.category === 'award').length,
-      certificate: CERTIFICATES_AND_AWARDS.filter((i) => i.category === 'certificate').length,
-      testimonial: CERTIFICATES_AND_AWARDS.filter((i) => i.category === 'testimonial').length,
+      all: awards.length,
+      award: awards.filter((i) => i.category === 'award').length,
+      certificate: awards.filter((i) => i.category === 'certificate').length,
+      testimonial: awards.filter((i) => i.category === 'testimonial').length,
     }),
-    []
+    [awards]
   );
 
   const filteredRecords = useMemo(() => {
-    if (activeFilter === 'all') return CERTIFICATES_AND_AWARDS;
-    return CERTIFICATES_AND_AWARDS.filter((item) => item.category === activeFilter);
-  }, [activeFilter]);
+    if (activeFilter === 'all') return awards;
+    return awards.filter((item) => item.category === activeFilter);
+  }, [awards, activeFilter]);
 
   const markImageFailed = (id: string) => {
     setFailedImages((prev) => (prev[id] ? prev : { ...prev, [id]: true }));
@@ -101,7 +107,7 @@ export const Awards: React.FC<AwardsProps> = ({ onNavigate, onOpenContactModal }
           <div className="ks-feature-banner__cta flex-wrap gap-3">
             <button
               type="button"
-              onClick={() => setSelectedRecord(CERTIFICATES_AND_AWARDS[0])}
+              onClick={() => primaryCertificate && setSelectedRecord(primaryCertificate)}
               className="ks-btn ks-btn--gold"
             >
               Inspect Official Record

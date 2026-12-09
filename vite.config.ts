@@ -21,6 +21,11 @@ export default defineConfig(() => {
                 test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/,
                 priority: 20,
               },
+              {
+                name: 'firebase-vendor',
+                test: /node_modules[\\/](@?firebase)[\\/]/,
+                priority: 15,
+              },
             ],
           },
         },

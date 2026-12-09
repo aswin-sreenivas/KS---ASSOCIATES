@@ -22,30 +22,68 @@ import {
 import { Icon, SvgSprite } from './components/Icon';
 import { updatePageSeo } from './utils/seo';
 import { getLoadedPageComponent, preloadPageComponent } from './utils/pageLoader';
+import { CmsDataProvider, useCmsData } from './context/CmsDataContext';
 
 const SpeedInsights = (_props: { route?: string }) => null;
 
-const About = lazy(() => import('./pages/About').then((m) => ({ default: m.About })));
-const Services = lazy(() => import('./pages/Services').then((m) => ({ default: m.Services })));
-const Projects = lazy(() => import('./pages/Projects').then((m) => ({ default: m.Projects })));
-const Awards = lazy(() => import('./pages/Awards').then((m) => ({ default: m.Awards })));
-const Gallery = lazy(() => import('./pages/Gallery').then((m) => ({ default: m.Gallery })));
-const Contact = lazy(() => import('./pages/Contact').then((m) => ({ default: m.Contact })));
-const NotFound = lazy(() => import('./pages/NotFound').then((m) => ({ default: m.NotFound })));
-const ProjectLightbox = lazy(() =>
+const RELOAD_GUARD_KEY = 'ks_chunk_reload_at';
+
+function lazyWithRecovery<T extends React.ComponentType<any>>(
+  factory: () => Promise<{ default: T }>
+) {
+  return lazy(() =>
+    factory().catch((error) => {
+      if (typeof window !== 'undefined') {
+        try {
+          const last = Number(window.sessionStorage.getItem(RELOAD_GUARD_KEY) || '0');
+          if (Date.now() - last > 8000) {
+            window.sessionStorage.setItem(RELOAD_GUARD_KEY, String(Date.now()));
+            window.location.reload();
+            return new Promise<{ default: T }>(() => {});
+          }
+        } catch {
+          // Ignore storage access errors in private iframes
+        }
+      }
+      throw error;
+    })
+  );
+}
+
+const About = lazyWithRecovery(() => import('./pages/About').then((m) => ({ default: m.About })));
+const Services = lazyWithRecovery(() =>
+  import('./pages/Services').then((m) => ({ default: m.Services }))
+);
+const Projects = lazyWithRecovery(() =>
+  import('./pages/Projects').then((m) => ({ default: m.Projects }))
+);
+const Awards = lazyWithRecovery(() => import('./pages/Awards').then((m) => ({ default: m.Awards })));
+const Gallery = lazyWithRecovery(() =>
+  import('./pages/Gallery').then((m) => ({ default: m.Gallery }))
+);
+const Contact = lazyWithRecovery(() =>
+  import('./pages/Contact').then((m) => ({ default: m.Contact }))
+);
+const Admin = lazyWithRecovery(() => import('./pages/Admin').then((m) => ({ default: m.Admin })));
+const NotFound = lazyWithRecovery(() =>
+  import('./pages/NotFound').then((m) => ({ default: m.NotFound }))
+);
+const ProjectLightbox = lazyWithRecovery(() =>
   import('./components/ProjectLightbox').then((m) => ({ default: m.ProjectLightbox }))
 );
-const ContactModal = lazy(() =>
+const ContactModal = lazyWithRecovery(() =>
   import('./components/ContactModal').then((m) => ({ default: m.ContactModal }))
 );
 
-function resolveInitialLocation(): { route: AppRoute; project: ProjectItem | null } {
+function resolveInitialLocation(
+  availableProjects: readonly ProjectItem[] = PROJECTS
+): { route: AppRoute; project: ProjectItem | null } {
   if (typeof window === 'undefined') {
     return { route: 'home', project: null };
   }
   const projectSlug = parseProjectIdFromPathname(window.location.pathname);
   if (projectSlug) {
-    const matched = PROJECTS.find((p) => p.id === projectSlug);
+    const matched = availableProjects.find((p) => p.id === projectSlug);
     if (matched) {
       return { route: 'projects', project: matched };
     }
@@ -68,13 +106,28 @@ function scrollToSectionWithRetry(sectionId: string, attemptsLeft = 10) {
   }
 }
 
-export default function App() {
-  const [initialState] = useState(resolveInitialLocation);
+function AppContent() {
+  const { projects } = useCmsData();
+  const [initialState] = useState(() => resolveInitialLocation(PROJECTS));
   const [currentPage, setCurrentPage] = useState<AppRoute>(initialState.route);
   const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(initialState.project);
   const [isContactModalOpen, setIsContactModalOpen] = useState(false);
   const [contactDefaultService, setContactDefaultService] = useState<ServiceCategory | ''>('');
   const [showBackToTop, setShowBackToTop] = useState(false);
+
+  // Resolve deep-linked custom CMS project URLs after Firestore sync
+  useEffect(() => {
+    if (typeof window === 'undefined' || selectedProject) return;
+    const projectSlug = parseProjectIdFromPathname(window.location.pathname);
+    if (!projectSlug) return;
+    const matched = projects.find((p) => p.id === projectSlug);
+    if (matched) {
+      startTransition(() => {
+        setCurrentPage('projects');
+        setSelectedProject(matched);
+      });
+    }
+  }, [projects, selectedProject]);
 
   // Synchronize browser history (popstate) and hash changes
   useEffect(() => {
@@ -91,9 +144,25 @@ export default function App() {
     };
 
     const syncRoute = () => {
-      const next = resolveInitialLocation();
+      const next = resolveInitialLocation(projects);
       if (next.route !== 'home' && !getLoadedPageComponent(next.route)) {
-        void preloadPageComponent(next.route).finally(() => applyRouteState(next));
+        void preloadPageComponent(next.route).then((loaded) => {
+          if (loaded) {
+            applyRouteState(next);
+            return;
+          }
+          try {
+            const last = Number(window.sessionStorage.getItem(RELOAD_GUARD_KEY) || '0');
+            if (Date.now() - last > 8000) {
+              window.sessionStorage.setItem(RELOAD_GUARD_KEY, String(Date.now()));
+              window.location.reload();
+              return;
+            }
+          } catch {
+            // Fall through to state transition
+          }
+          applyRouteState(next);
+        });
         return;
       }
       applyRouteState(next);
@@ -105,7 +174,7 @@ export default function App() {
       window.removeEventListener('popstate', syncRoute);
       window.removeEventListener('hashchange', syncRoute);
     };
-  }, []);
+  }, [projects]);
 
   // Dynamically update document title, canonical URL, robots directives, OG & Twitter metadata
   useEffect(() => {
@@ -131,7 +200,7 @@ export default function App() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  const handleNavigate = useCallback((page: PageRoute, hashSection?: string) => {
+  const handleNavigate = useCallback((page: AppRoute, hashSection?: string) => {
     const commitNavigation = () => {
       startTransition(() => {
         setSelectedProject(null);
@@ -156,12 +225,51 @@ export default function App() {
     };
 
     if (page !== 'home' && !getLoadedPageComponent(page)) {
-      void preloadPageComponent(page).finally(commitNavigation);
+      void preloadPageComponent(page).then((loaded) => {
+        if (loaded) {
+          commitNavigation();
+          return;
+        }
+        const targetPath = getRoutePath(page, hashSection);
+        try {
+          const last = Number(window.sessionStorage.getItem(RELOAD_GUARD_KEY) || '0');
+          if (Date.now() - last > 8000) {
+            window.sessionStorage.setItem(RELOAD_GUARD_KEY, String(Date.now()));
+            window.location.assign(targetPath);
+            return;
+          }
+        } catch {
+          // Fall through to SPA state update
+        }
+        commitNavigation();
+      });
       return;
     }
 
     commitNavigation();
   }, []);
+
+  // Hidden Admin Keyboard Shortcut (Ctrl+Shift+A / Cmd+Shift+A)
+  useEffect(() => {
+    const handleAdminShortcut = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const tagName = target?.tagName?.toLowerCase();
+      if (
+        tagName === 'input' ||
+        tagName === 'textarea' ||
+        tagName === 'select' ||
+        target?.isContentEditable
+      ) {
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'a') {
+        e.preventDefault();
+        handleNavigate('admin');
+      }
+    };
+    window.addEventListener('keydown', handleAdminShortcut);
+    return () => window.removeEventListener('keydown', handleAdminShortcut);
+  }, [handleNavigate]);
 
   const handleOpenContactModal = useCallback((service?: ServiceCategory) => {
     setContactDefaultService(service || '');
@@ -203,21 +311,21 @@ export default function App() {
   // Lightbox project index cycling
   const handleNextProject = useCallback(() => {
     setSelectedProject((current) => {
-      if (!current || PROJECTS.length === 0) return null;
-      const currentIndex = PROJECTS.findIndex((p) => p.id === current.id);
-      if (currentIndex === -1) return PROJECTS[0];
-      return PROJECTS[(currentIndex + 1) % PROJECTS.length];
+      if (!current || projects.length === 0) return null;
+      const currentIndex = projects.findIndex((p) => p.id === current.id);
+      if (currentIndex === -1) return projects[0];
+      return projects[(currentIndex + 1) % projects.length];
     });
-  }, []);
+  }, [projects]);
 
   const handlePrevProject = useCallback(() => {
     setSelectedProject((current) => {
-      if (!current || PROJECTS.length === 0) return null;
-      const currentIndex = PROJECTS.findIndex((p) => p.id === current.id);
-      if (currentIndex === -1) return PROJECTS[0];
-      return PROJECTS[(currentIndex - 1 + PROJECTS.length) % PROJECTS.length];
+      if (!current || projects.length === 0) return null;
+      const currentIndex = projects.findIndex((p) => p.id === current.id);
+      if (currentIndex === -1) return projects[0];
+      return projects[(currentIndex - 1 + projects.length) % projects.length];
     });
-  }, []);
+  }, [projects]);
 
   return (
     <ErrorBoundary>
@@ -229,7 +337,7 @@ export default function App() {
 
         <Navbar
           currentPage={currentPage}
-          onNavigate={handleNavigate}
+          onNavigate={handleNavigate as (page: PageRoute, hashSection?: string) => void}
           onOpenContactModal={() => handleOpenContactModal()}
         />
 
@@ -249,6 +357,7 @@ export default function App() {
             const PreloadedAwards = getLoadedPageComponent('awards');
             const PreloadedGallery = getLoadedPageComponent('gallery');
             const PreloadedContact = getLoadedPageComponent('contact');
+            const PreloadedAdmin = getLoadedPageComponent('admin');
             const PreloadedNotFound = getLoadedPageComponent('not-found');
 
             if (currentPage === 'about' && PreloadedAbout) {
@@ -297,6 +406,9 @@ export default function App() {
             if (currentPage === 'contact' && PreloadedContact) {
               return <PreloadedContact />;
             }
+            if (currentPage === 'admin' && PreloadedAdmin) {
+              return <PreloadedAdmin onNavigate={handleNavigate} />;
+            }
             if (currentPage === 'not-found' && PreloadedNotFound) {
               return <PreloadedNotFound onNavigate={handleNavigate} />;
             }
@@ -343,6 +455,7 @@ export default function App() {
                   />
                 )}
                 {currentPage === 'contact' && <Contact />}
+                {currentPage === 'admin' && <Admin onNavigate={handleNavigate} />}
                 {currentPage === 'not-found' && <NotFound onNavigate={handleNavigate} />}
               </Suspense>
             );
@@ -397,5 +510,13 @@ export default function App() {
         />
       </div>
     </ErrorBoundary>
+  );
+}
+
+export default function App() {
+  return (
+    <CmsDataProvider>
+      <AppContent />
+    </CmsDataProvider>
   );
 }

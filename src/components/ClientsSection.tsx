@@ -5,9 +5,10 @@
  */
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { CLIENTS, PROJECTS, ClientItem, ProjectItem } from '../data/company';
+import { CLIENTS, ClientItem, ProjectItem } from '../data/company';
 import { ServiceCategory } from '../types/app';
 import { Icon } from './Icon';
+import { useCmsData } from '../context/CmsDataContext';
 import clientHandoverImg from '@/src/assets/images/client_site_handover_1796557233076.jpg';
 import clientHandoverWebp from '@/src/assets/optimized/client_site_handover.webp';
 
@@ -40,6 +41,7 @@ export const ClientsSection: React.FC<ClientsSectionProps> = ({
   variant = 'default',
   bgClass = 'bg-white',
 }) => {
+  const { projects } = useCmsData();
   const [activeSector, setActiveSector] = useState<SectorFilter>('all');
   const [imageFailed, setImageFailed] = useState(false);
   const [isHydrated, setIsHydrated] = useState(false);
@@ -66,7 +68,7 @@ export const ClientsSection: React.FC<ClientsSectionProps> = ({
 
   const findLinkedProject = (projectId?: string): ProjectItem | undefined => {
     if (!projectId) return undefined;
-    return PROJECTS.find((p) => p.id === projectId);
+    return projects.find((p) => p.id === projectId);
   };
 
   const renderPasses = isHydrated ? [0, 1] : [0];

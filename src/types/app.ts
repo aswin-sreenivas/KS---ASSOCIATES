@@ -5,7 +5,7 @@
  */
 
 export type PageRoute = 'home' | 'about' | 'services' | 'projects' | 'awards' | 'gallery' | 'contact';
-export type AppRoute = PageRoute | 'not-found';
+export type AppRoute = PageRoute | 'admin' | 'not-found';
 
 export type ServiceCategory = 'Construction' | 'Survey';
 export type ServiceSectionId = 'construction' | 'survey';
@@ -34,8 +34,9 @@ export function isValidPageRoute(value: string): value is PageRoute {
   return (VALID_PAGE_ROUTES as readonly string[]).includes(value);
 }
 
-export function getRoutePath(route: PageRoute, hashSection?: string): string {
-  const basePath = ROUTE_PATHS[route];
+export function getRoutePath(route: AppRoute, hashSection?: string): string {
+  const basePath =
+    route === 'admin' ? '/admin/' : route === 'not-found' ? '/' : ROUTE_PATHS[route];
   if (!hashSection) return basePath;
   const normalizedHash = hashSection.startsWith('#') ? hashSection : `#${hashSection}`;
   return `${basePath}${normalizedHash}`;
@@ -54,6 +55,9 @@ export function parseRouteFromLocation(pathname: string, hash: string): AppRoute
 
   if (segments.length === 0) {
     const hashSegment = hash.replace(/^#\/?/, '').split('?')[0].split('/')[0].toLowerCase();
+    if (hashSegment === 'admin') {
+      return 'admin';
+    }
     if (isValidPageRoute(hashSegment)) {
       return hashSegment;
     }
@@ -61,6 +65,10 @@ export function parseRouteFromLocation(pathname: string, hash: string): AppRoute
   }
 
   const firstSegment = segments[0].toLowerCase();
+
+  if (firstSegment === 'admin' && segments.length === 1) {
+    return 'admin';
+  }
 
   if (firstSegment === 'projects' && segments.length <= 2) {
     return 'projects';

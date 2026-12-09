@@ -5,9 +5,10 @@
  */
 
 import React, { useState, useMemo } from 'react';
-import { PROJECTS, CREDENTIALS_DATA, ProjectItem } from '../data/company';
+import { CREDENTIALS_DATA, ProjectItem } from '../data/company';
 import { PageRoute } from '../types/app';
 import { Icon } from '../components/Icon';
+import { useCmsData } from '../context/CmsDataContext';
 
 interface ProjectsProps {
   onOpenProjectModal: (project: ProjectItem) => void;
@@ -31,11 +32,12 @@ export const Projects: React.FC<ProjectsProps> = ({
   onOpenContactModal,
   onNavigate,
 }) => {
+  const { projects } = useCmsData();
   const [activeFilter, setActiveFilter] = useState<CategoryFilter>('all');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
 
   const filteredProjects = useMemo(() => {
-    return PROJECTS.filter((proj) => {
+    return projects.filter((proj) => {
       let matchesCategory = true;
       if (activeFilter === 'commercial') {
         matchesCategory = proj.projectType === 'Commercial Building';
@@ -53,7 +55,7 @@ export const Projects: React.FC<ProjectsProps> = ({
       const matchesStatus = statusFilter === 'all' || proj.status === statusFilter;
       return matchesCategory && matchesStatus;
     });
-  }, [activeFilter, statusFilter]);
+  }, [projects, activeFilter, statusFilter]);
 
   return (
     <div className="ks-page-wrap">
@@ -118,7 +120,7 @@ export const Projects: React.FC<ProjectsProps> = ({
                 >
                   {status === 'all' ? (
                     <>
-                      All (<span className="font-numeric font-bold">{PROJECTS.length}</span>)
+                      All (<span className="font-numeric font-bold">{projects.length}</span>)
                     </>
                   ) : (
                     status

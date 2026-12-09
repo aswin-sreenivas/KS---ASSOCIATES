@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * K S Associates – Synchronous Route Component Registry & Preloader
+ * K S Associates – Synchronous Route Component Registry & Resilient Preloader
  */
 
 import type { ComponentType } from 'react';
@@ -37,6 +37,10 @@ export interface GalleryModuleProps {
   onOpenContactModal: (service?: ServiceCategory) => void;
 }
 
+export interface AdminModuleProps {
+  onNavigate: (page: AppRoute, hashSection?: string) => void;
+}
+
 export interface NotFoundModuleProps {
   onNavigate?: (page: PageRoute) => void;
 }
@@ -50,18 +54,106 @@ const loadedComponents: Partial<{
   awards: ComponentType<AwardsModuleProps>;
   gallery: ComponentType<GalleryModuleProps>;
   contact: ComponentType<Record<string, never>>;
+  admin: ComponentType<AdminModuleProps>;
   'not-found': ComponentType<NotFoundModuleProps>;
 }> = {};
 
-const pendingLoads = new Map<LazyRouteKey, Promise<void>>();
+const pendingLoads = new Map<LazyRouteKey, Promise<boolean>>();
+
+const ROUTE_PAGE_FILE: Record<LazyRouteKey, string> = {
+  about: 'About',
+  services: 'Services',
+  projects: 'Projects',
+  awards: 'Awards',
+  gallery: 'Gallery',
+  contact: 'Contact',
+  admin: 'Admin',
+  'not-found': 'NotFound',
+};
+
+const ROUTE_EXPORT_NAME: Record<LazyRouteKey, string> = {
+  about: 'About',
+  services: 'Services',
+  projects: 'Projects',
+  awards: 'Awards',
+  gallery: 'Gallery',
+  contact: 'Contact',
+  admin: 'Admin',
+  'not-found': 'NotFound',
+};
 
 export function getLoadedPageComponent<K extends LazyRouteKey>(route: K) {
   return loadedComponents[route];
 }
 
-export function preloadPageComponent(route: AppRoute): Promise<void> {
-  if (route === 'home' || loadedComponents[route]) {
-    return Promise.resolve();
+function loadRouteStatic(route: LazyRouteKey): Promise<void> {
+  if (route === 'about') {
+    return import('../pages/About').then((m) => {
+      loadedComponents.about = m.About;
+    });
+  }
+  if (route === 'services') {
+    return import('../pages/Services').then((m) => {
+      loadedComponents.services = m.Services;
+    });
+  }
+  if (route === 'projects') {
+    return import('../pages/Projects').then((m) => {
+      loadedComponents.projects = m.Projects;
+    });
+  }
+  if (route === 'awards') {
+    return import('../pages/Awards').then((m) => {
+      loadedComponents.awards = m.Awards;
+    });
+  }
+  if (route === 'gallery') {
+    return import('../pages/Gallery').then((m) => {
+      loadedComponents.gallery = m.Gallery;
+    });
+  }
+  if (route === 'contact') {
+    return import('../pages/Contact').then((m) => {
+      loadedComponents.contact = m.Contact;
+    });
+  }
+  if (route === 'admin') {
+    return import('../pages/Admin').then((m) => {
+      loadedComponents.admin = m.Admin;
+    });
+  }
+  return import('../pages/NotFound').then((m) => {
+    loadedComponents['not-found'] = m.NotFound;
+  });
+}
+
+async function retryDevModuleImport(route: LazyRouteKey): Promise<boolean> {
+  if (!import.meta.env.DEV || typeof window === 'undefined') {
+    return false;
+  }
+  const fileName = ROUTE_PAGE_FILE[route];
+  const exportName = ROUTE_EXPORT_NAME[route];
+  try {
+    await new Promise((resolve) => window.setTimeout(resolve, 250));
+    const retryUrl = `/src/pages/${fileName}.tsx?retry=${Date.now()}`;
+    const mod = (await import(/* @vite-ignore */ retryUrl)) as Record<string, unknown>;
+    const comp = mod[exportName];
+    if (typeof comp === 'function' || (typeof comp === 'object' && comp !== null)) {
+      (loadedComponents as Record<string, unknown>)[route] = comp;
+      return true;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+export function preloadPageComponent(route: AppRoute): Promise<boolean> {
+  if (route === 'home') {
+    return Promise.resolve(true);
+  }
+  if (loadedComponents[route]) {
+    return Promise.resolve(true);
   }
 
   const existing = pendingLoads.get(route);
@@ -69,39 +161,13 @@ export function preloadPageComponent(route: AppRoute): Promise<void> {
     return existing;
   }
 
-  let loader: Promise<void>;
-  if (route === 'about') {
-    loader = import('../pages/About').then((m) => {
-      loadedComponents.about = m.About;
+  const loader = loadRouteStatic(route)
+    .then(() => true)
+    .catch(async () => retryDevModuleImport(route))
+    .finally(() => {
+      pendingLoads.delete(route);
     });
-  } else if (route === 'services') {
-    loader = import('../pages/Services').then((m) => {
-      loadedComponents.services = m.Services;
-    });
-  } else if (route === 'projects') {
-    loader = import('../pages/Projects').then((m) => {
-      loadedComponents.projects = m.Projects;
-    });
-  } else if (route === 'awards') {
-    loader = import('../pages/Awards').then((m) => {
-      loadedComponents.awards = m.Awards;
-    });
-  } else if (route === 'gallery') {
-    loader = import('../pages/Gallery').then((m) => {
-      loadedComponents.gallery = m.Gallery;
-    });
-  } else if (route === 'contact') {
-    loader = import('../pages/Contact').then((m) => {
-      loadedComponents.contact = m.Contact;
-    });
-  } else {
-    loader = import('../pages/NotFound').then((m) => {
-      loadedComponents['not-found'] = m.NotFound;
-    });
-  }
 
   pendingLoads.set(route, loader);
-  return loader.finally(() => {
-    pendingLoads.delete(route);
-  });
+  return loader;
 }

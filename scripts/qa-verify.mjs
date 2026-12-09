@@ -87,6 +87,28 @@ const VIEWPORTS = [
   { width: 2560, height: 1440 },
 ];
 
+function resolveChromiumExecutable() {
+  const defaultPath = chromium.executablePath();
+  if (defaultPath && fs.existsSync(defaultPath)) {
+    return defaultPath;
+  }
+  const candidates = [
+    '/ms-playwright/chrome-headless-shell-linux64/chrome-headless-shell',
+  ];
+  if (fs.existsSync('/ms-playwright')) {
+    for (const entry of fs.readdirSync('/ms-playwright')) {
+      if (entry.startsWith('chromium_headless_shell-')) {
+        candidates.push(
+          path.join('/ms-playwright', entry, 'chrome-headless-shell-linux64', 'chrome-headless-shell')
+        );
+      } else if (entry.startsWith('chromium-')) {
+        candidates.push(path.join('/ms-playwright', entry, 'chrome-linux', 'chrome'));
+      }
+    }
+  }
+  return candidates.find((p) => fs.existsSync(p));
+}
+
 async function main() {
   fs.mkdirSync(ARTIFACT_DIR, { recursive: true });
   const { server, baseUrl } = await startDistServer(0);
@@ -112,7 +134,12 @@ async function main() {
 
   let browser;
   try {
-    browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
+    const executablePath = resolveChromiumExecutable();
+    browser = await chromium.launch({
+      headless: true,
+      ...(executablePath ? { executablePath } : {}),
+      args: ['--no-sandbox'],
+    });
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const page = await context.newPage();
 
@@ -132,11 +159,17 @@ async function main() {
       }
     });
 
+    const gotoPage = async (targetPath) => {
+      const res = await page.goto(`${baseUrl}${targetPath}`, { waitUntil: 'load' });
+      await page.evaluate(() => document.fonts?.ready).catch(() => {});
+      await page.waitForTimeout(300);
+      return res;
+    };
+
     // 1. Route checks + Desktop screenshots
     for (const route of ROUTES) {
       await page.setViewportSize({ width: 1440, height: 900 });
-      const res = await page.goto(`${baseUrl}${route.path}`, { waitUntil: 'networkidle' });
-      await page.waitForTimeout(250);
+      const res = await gotoPage(route.path);
 
       const title = await page.title();
       const h1Text = await page.locator('h1').first().textContent();
@@ -181,8 +214,7 @@ async function main() {
 
     // Mobile home screenshot
     await page.setViewportSize({ width: 375, height: 812 });
-    await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
-    await page.waitForTimeout(250);
+    await gotoPage('/');
     const mobileShot = path.join(ARTIFACT_DIR, 'qa_home_375.png');
     await page.screenshot({ path: mobileShot, fullPage: true });
     report.screenshots.push(mobileShot);
@@ -190,7 +222,7 @@ async function main() {
     // 2. Responsive horizontal overflow across all 16 viewports & 5 core routes
     for (const route of ROUTES.filter((r) => r.name !== 'not-found')) {
       await page.setViewportSize(VIEWPORTS[0]);
-      await page.goto(`${baseUrl}${route.path}`, { waitUntil: 'networkidle' });
+      await gotoPage(route.path);
       for (const vp of VIEWPORTS) {
         await page.setViewportSize(vp);
         await page.waitForTimeout(60);
@@ -212,7 +244,7 @@ async function main() {
     // 3. Interactive tests
     // 3a. Mobile menu drawer open/close + navigation
     await page.setViewportSize({ width: 375, height: 812 });
-    await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
+    await gotoPage('/');
     await page.getByRole('button', { name: 'Open Navigation Menu' }).click();
     const drawerLocator = page.locator('#mobile-nav-drawer');
     const mobileDrawerVisible = await drawerLocator.isVisible();
@@ -228,7 +260,7 @@ async function main() {
 
     // 3b. Projects filters + ProjectLightbox modal + zoom + next/prev + close
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto(`${baseUrl}/projects/`, { waitUntil: 'networkidle' });
+    await gotoPage('/projects/');
     const initialCards = await page.locator('article.ks-card').count();
     await page.getByRole('button', { name: 'Road & Site Surveys' }).click();
     const surveyCards = await page.locator('article.ks-card').count();
@@ -257,7 +289,7 @@ async function main() {
     });
 
     // 3c. Home Clients & Awards marquee Pause/Resume & Selmec 2026 PDF Inspection Modal
-    await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
+    await gotoPage('/');
     await page.getByRole('button', { name: 'Pause', exact: true }).click();
     const homeResumeVisible = await page.getByRole('button', { name: 'Resume', exact: true }).isVisible();
     await page.locator('#certificates-awards-section button').filter({ hasText: /Verify PDF|Inspect Official Record|Inspect/ }).first().click();
@@ -281,7 +313,7 @@ async function main() {
     });
 
     // 3d. About ClientsSection marquee Pause/Resume
-    await page.goto(`${baseUrl}/about/`, { waitUntil: 'networkidle' });
+    await gotoPage('/about/');
     await page.getByRole('button', { name: 'Pause Showcase' }).click();
     const resumeShowcaseVisible = await page.getByRole('button', { name: 'Resume Showcase' }).isVisible();
     recordCheck(report.interactions, {
@@ -291,7 +323,7 @@ async function main() {
     });
 
     // 3e. Contact page WhatsAppDirectDesk validation + Copy Brief
-    await page.goto(`${baseUrl}/contact/`, { waitUntil: 'networkidle' });
+    await gotoPage('/contact/');
     await page.getByRole('link', { name: /send via whatsapp/i }).click();
     const validationAlert = await page.locator('[role="alert"]').first().textContent();
     await page.locator('input[name="fullName"]').fill('Test Engineer');
@@ -310,7 +342,7 @@ async function main() {
 
     // 3f. Awards filters + inspection modal
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto(`${baseUrl}/awards/`, { waitUntil: 'networkidle' });
+    await gotoPage('/awards/');
     const allAwardsCount = await page.locator('article.ks-card').count();
     await page.getByRole('button', { name: /Testimonials/i }).click();
     const testimonialCards = await page.locator('article.ks-card').count();
@@ -336,7 +368,7 @@ async function main() {
     });
 
     // 3g. Gallery filters + interactive image lightbox + zoom + next/prev + close
-    await page.goto(`${baseUrl}/gallery/`, { waitUntil: 'networkidle' });
+    await gotoPage('/gallery/');
     const allGalleryCount = await page.locator('article.ks-card').count();
     await page.getByRole('button', { name: /3D Elevations/i }).click();
     const elevationCards = await page.locator('article.ks-card').count();
@@ -365,7 +397,7 @@ async function main() {
     });
 
     // 3h. Global Consultation Modal via Home Hero CTA
-    await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
+    await gotoPage('/');
     await page.getByRole('button', { name: 'Discuss Your Project' }).click();
     await page.getByRole('dialog').waitFor({ state: 'visible', timeout: 5000 });
     const enquiryModalOpen = await page.getByRole('dialog').isVisible();
@@ -377,6 +409,48 @@ async function main() {
       enquiryModalOpen,
       enquiryModalClosed,
       passed: enquiryModalOpen && enquiryModalClosed,
+    });
+
+    // 3i. Hidden Admin access via Footer link, Ctrl+Shift+A shortcut & Google Login Gate verification
+    await gotoPage('/');
+    await page.getByRole('link', { name: 'Administrator Portal Login' }).click();
+    await page.getByRole('heading', { name: /Admin Login/i }).waitFor({ state: 'visible', timeout: 5000 });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(250);
+    const adminUrlMatched = page.url().includes('/admin');
+    const googleSignInBtnVisible = await page.getByRole('button', { name: /Sign in with Google/i }).isVisible();
+    const robotsMeta = await page.locator('meta[name="robots"]').getAttribute('content');
+    const adminDesktopOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth
+    );
+    const adminShot = path.join(ARTIFACT_DIR, 'qa_admin_1440.png');
+    await page.screenshot({ path: adminShot, fullPage: true });
+    report.screenshots.push(adminShot);
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.waitForTimeout(100);
+    const adminMobileOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth
+    );
+    // Also verify Ctrl+Shift+A shortcut from homepage
+    await gotoPage('/');
+    await page.keyboard.press('Control+Shift+A');
+    await page.getByRole('heading', { name: /Admin Login/i }).waitFor({ state: 'visible', timeout: 5000 });
+    const shortcutNavigatedToAdmin = page.url().includes('/admin');
+    recordCheck(report.interactions, {
+      name: 'Hidden Admin Login Portal & Access Gate',
+      adminUrlMatched,
+      googleSignInBtnVisible,
+      robotsMeta,
+      adminDesktopOverflow,
+      adminMobileOverflow,
+      shortcutNavigatedToAdmin,
+      passed:
+        adminUrlMatched &&
+        googleSignInBtnVisible &&
+        robotsMeta === 'noindex, nofollow' &&
+        !adminDesktopOverflow &&
+        !adminMobileOverflow &&
+        shortcutNavigatedToAdmin,
     });
 
     const reportPath = path.join(ARTIFACT_DIR, 'playwright-report.json');

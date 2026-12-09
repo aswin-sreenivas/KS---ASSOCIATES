@@ -8,11 +8,11 @@ import React from 'react';
 import { Logo } from './Logo';
 import { Icon } from './Icon';
 import { COMPANY_INFO, SERVICES } from '../data/company';
-import { PageRoute, getRoutePath } from '../types/app';
+import { AppRoute, PageRoute, getRoutePath } from '../types/app';
 import { preloadPageComponent } from '../utils/pageLoader';
 
 interface FooterProps {
-  onNavigate: (page: PageRoute, hashSection?: string) => void;
+  onNavigate: (page: AppRoute, hashSection?: string) => void;
 }
 
 const FOOTER_NAV_ITEMS: ReadonlyArray<{ id: PageRoute; label: string }> = [
@@ -166,6 +166,26 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
             <span>
               Website built by <strong className="text-[#C6A65B]">ShadowStack.web</strong>
             </span>
+            <span aria-hidden="true">·</span>
+            <a
+              href={getRoutePath('admin')}
+              onMouseEnter={() => {
+                void preloadPageComponent('admin');
+              }}
+              onFocus={() => {
+                void preloadPageComponent('admin');
+              }}
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('admin');
+              }}
+              className="inline-flex items-center gap-1 px-1.5 py-1 text-white/80 hover:text-[#C6A65B] transition-colors rounded-[2px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C6A65B]"
+              aria-label="Administrator Portal Login"
+              title="Staff Admin Login (Ctrl+Shift+A)"
+            >
+              <Icon name="lock" className="ks-icon" />
+              <span>Admin</span>
+            </a>
           </p>
         </div>
       </div>

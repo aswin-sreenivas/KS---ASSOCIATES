@@ -13,6 +13,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { SvgSprite } from './components/Icon';
 import { Home } from './pages/Home';
 import { AppRoute, VALID_PAGE_ROUTES } from './types/app';
+import { CmsDataProvider } from './context/CmsDataContext';
 import {
   IS_STAGING,
   OFFICIAL_SITE_ORIGIN,
@@ -55,31 +56,36 @@ async function renderRouteHtml(route: AppRoute): Promise<string> {
   } else if (route === 'contact') {
     const { Contact } = await import('./pages/Contact');
     routeElement = <Contact />;
+  } else if (route === 'admin') {
+    const { Admin } = await import('./pages/Admin');
+    routeElement = <Admin onNavigate={noop} />;
   } else {
     const { NotFound } = await import('./pages/NotFound');
     routeElement = <NotFound onNavigate={noop} />;
   }
 
   return renderToString(
-    <ErrorBoundary>
-      <div className="ks-app-shell">
-        <SvgSprite />
-        <a href="#main-content" className="ks-skip-link">
-          Skip to main content
-        </a>
-        <Navbar currentPage={route} onNavigate={noop} onOpenContactModal={noop} />
-        <main id="main-content" tabIndex={-1} className="ks-main">
-          {route === 'home' && routeElement}
-          {route !== 'home' && routeElement}
-        </main>
-        <Footer onNavigate={noop} />
-        <WhatsAppButton />
-        {false}
-        {null}
-        {false}
-        {null}
-      </div>
-    </ErrorBoundary>
+    <CmsDataProvider>
+      <ErrorBoundary>
+        <div className="ks-app-shell">
+          <SvgSprite />
+          <a href="#main-content" className="ks-skip-link">
+            Skip to main content
+          </a>
+          <Navbar currentPage={route} onNavigate={noop} onOpenContactModal={noop} />
+          <main id="main-content" tabIndex={-1} className="ks-main">
+            {route === 'home' && routeElement}
+            {route !== 'home' && routeElement}
+          </main>
+          <Footer onNavigate={noop} />
+          <WhatsAppButton />
+          {false}
+          {null}
+          {false}
+          {null}
+        </div>
+      </ErrorBoundary>
+    </CmsDataProvider>
   );
 }
 

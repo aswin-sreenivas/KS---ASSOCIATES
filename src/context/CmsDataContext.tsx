@@ -1,11 +1,10 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * K S Associates – Firebase Auth & Public/Admin CMS Data Context
+ * K S Associates – Server-Verified Admin Auth & Public/Admin CMS Data Context
  */
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import type { User } from 'firebase/auth';
 import {
   PROJECTS,
   CERTIFICATES_AND_AWARDS,
@@ -14,7 +13,17 @@ import {
   AwardCertificateItem,
 } from '../data/company';
 import { GalleryItem, buildBuiltInGalleryItems } from '../utils/galleryData';
-import type { CmsAwardDoc, CmsGalleryDoc, CmsProjectDoc } from '../services/cmsService';
+import {
+  AdminAuthMode,
+  CmsAwardDoc,
+  CmsGalleryDoc,
+  CmsProjectDoc,
+  fetchAdminStatus,
+  fetchAllCmsCollections,
+  loginAdminWithCredentials,
+  logoutAdminSession,
+  setupInitialAdmin,
+} from '../services/cmsService';
 
 interface CmsDataContextValue {
   projects: ProjectItem[];
@@ -28,11 +37,16 @@ interface CmsDataContextValue {
   isLoadingCms: boolean;
   cmsError: string | null;
   authReady: boolean;
-  user: User | null;
+  authMode: AdminAuthMode;
+  needsSetup: boolean;
+  adminToken: string | null;
+  adminUsername: string | null;
   isAdminUser: boolean;
   authError: string | null;
-  signInWithGoogle: () => Promise<void>;
+  loginAdmin: (username: string, password: string) => Promise<boolean>;
+  setupFirstRunAdmin: (username: string, password: string) => Promise<boolean>;
   signOutAdmin: () => Promise<void>;
+  refreshAdminStatus: () => Promise<void>;
   refreshCmsData: () => Promise<void>;
 }
 
@@ -50,11 +64,16 @@ const CmsDataContext = createContext<CmsDataContextValue>({
   isLoadingCms: false,
   cmsError: null,
   authReady: false,
-  user: null,
+  authMode: 'claimed',
+  needsSetup: false,
+  adminToken: null,
+  adminUsername: null,
   isAdminUser: false,
   authError: null,
-  signInWithGoogle: async () => {},
+  loginAdmin: async () => false,
+  setupFirstRunAdmin: async () => false,
   signOutAdmin: async () => {},
+  refreshAdminStatus: async () => {},
   refreshCmsData: async () => {},
 });
 
@@ -154,115 +173,114 @@ export const CmsDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [isLoadingCms, setIsLoadingCms] = useState(false);
   const [cmsError, setCmsError] = useState<string | null>(null);
 
+  // In-memory session token ONLY (never persisted to localStorage/sessionStorage)
+  const [adminToken, setAdminToken] = useState<string | null>(null);
+  const [adminUsername, setAdminUsername] = useState<string | null>(null);
+  const [authMode, setAuthMode] = useState<AdminAuthMode>('claimed');
+  const [needsSetup, setNeedsSetup] = useState(false);
   const [authReady, setAuthReady] = useState(false);
-  const [user, setUser] = useState<User | null>(null);
-  const [isAdminUser, setIsAdminUser] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+
+  const isAdminUser = Boolean(adminToken && adminUsername);
 
   const refreshCmsData = useCallback(async () => {
     if (typeof window === 'undefined') return;
     setIsLoadingCms(true);
     setCmsError(null);
     try {
-      const { fetchAllCmsCollections } = await import('../services/cmsService');
       const data = await fetchAllCmsCollections();
       setCmsProjects(data.projects);
       setCmsAwards(data.awards);
       setCmsGallery(data.gallery);
     } catch (error) {
-      console.warn('CMS sync skipped or unavailable:', error);
       setCmsError(error instanceof Error ? error.message : 'Unable to sync live updates.');
     } finally {
       setIsLoadingCms(false);
     }
   }, []);
 
+  const refreshAdminStatus = useCallback(async () => {
+    if (typeof window === 'undefined') return;
+    const status = await fetchAdminStatus(adminToken);
+    setAuthMode(status.authMode);
+    setNeedsSetup(status.needsSetup);
+    if (status.authenticated && status.username) {
+      setAdminUsername(status.username);
+    } else if (adminToken) {
+      setAdminToken(null);
+      setAdminUsername(null);
+    }
+    setAuthReady(true);
+  }, [adminToken]);
+
   useEffect(() => {
     if (typeof window === 'undefined') return;
-
     let cancelled = false;
-    let unsubscribe: (() => void) | undefined;
 
-    const initFirebase = async () => {
-      void refreshCmsData();
-      try {
-        const [{ onAuthStateChanged }, { auth }, { checkIsUserAdmin }] = await Promise.all([
-          import('firebase/auth'),
-          import('../lib/firebase'),
-          import('../services/cmsService'),
-        ]);
-        if (cancelled) return;
-        unsubscribe = onAuthStateChanged(auth, async (nextUser) => {
+    const bootstrap = async () => {
+      await Promise.all([
+        refreshCmsData(),
+        fetchAdminStatus(null).then((status) => {
           if (cancelled) return;
-          setUser(nextUser);
-          if (nextUser) {
-            const verifiedAdmin = await checkIsUserAdmin(
-              nextUser.uid,
-              nextUser.email,
-              nextUser.emailVerified
-            );
-            if (!cancelled) setIsAdminUser(verifiedAdmin);
-          } else {
-            setIsAdminUser(false);
-          }
-          if (!cancelled) setAuthReady(true);
-        });
-      } catch (error) {
-        console.warn('Auth listener unavailable:', error);
-        if (!cancelled) setAuthReady(true);
-      }
+          setAuthMode(status.authMode);
+          setNeedsSetup(status.needsSetup);
+          setAuthReady(true);
+        }),
+      ]);
     };
 
-    const isAdminPath = window.location.pathname.includes('/admin') || window.location.hash.includes('admin');
-    const timer = window.setTimeout(() => {
-      void initFirebase();
-    }, isAdminPath ? 0 : 120);
-
+    void bootstrap();
     return () => {
       cancelled = true;
-      window.clearTimeout(timer);
-      if (unsubscribe) unsubscribe();
     };
   }, [refreshCmsData]);
 
-  const signInWithGoogle = useCallback(async () => {
+  const loginAdmin = useCallback(async (username: string, password: string): Promise<boolean> => {
     setAuthError(null);
     try {
-      const [{ signInWithPopup }, { auth, googleProvider }, { checkIsUserAdmin }] =
-        await Promise.all([
-          import('firebase/auth'),
-          import('../lib/firebase'),
-          import('../services/cmsService'),
-        ]);
-      const result = await signInWithPopup(auth, googleProvider);
-      const signedIn = result.user;
-      const verifiedAdmin = await checkIsUserAdmin(
-        signedIn.uid,
-        signedIn.email,
-        signedIn.emailVerified
-      );
-      setIsAdminUser(verifiedAdmin);
-      if (!verifiedAdmin) {
-        setAuthError(
-          `Signed in as ${signedIn.email || 'unknown account'}, which does not have administrator permissions for K S Associates.`
-        );
-      }
+      const res = await loginAdminWithCredentials(username, password);
+      setAdminToken(res.token);
+      setAdminUsername(res.username);
+      setAuthMode(res.authMode);
+      setNeedsSetup(false);
+      return true;
     } catch (error) {
       const message =
         error instanceof Error ? error.message : 'Sign-in could not be completed. Please try again.';
       setAuthError(message);
+      return false;
     }
   }, []);
 
+  const setupFirstRunAdmin = useCallback(
+    async (username: string, password: string): Promise<boolean> => {
+      setAuthError(null);
+      try {
+        const res = await setupInitialAdmin(username, password);
+        setAdminToken(res.token);
+        setAdminUsername(res.username);
+        setAuthMode(res.authMode);
+        setNeedsSetup(false);
+        return true;
+      } catch (error) {
+        const message =
+          error instanceof Error
+            ? error.message
+            : 'Unable to save initial administrator credentials.';
+        setAuthError(message);
+        return false;
+      }
+    },
+    []
+  );
+
   const signOutAdmin = useCallback(async () => {
     setAuthError(null);
-    const [{ signOut }, { auth }] = await Promise.all([
-      import('firebase/auth'),
-      import('../lib/firebase'),
-    ]);
-    await signOut(auth);
-    setIsAdminUser(false);
-  }, []);
+    const currentToken = adminToken;
+    setAdminToken(null);
+    setAdminUsername(null);
+    await logoutAdminSession(currentToken);
+  }, [adminToken]);
 
   const cmsProjectIds = useMemo(() => new Set(cmsProjects.map((p) => p.id)), [cmsProjects]);
   const cmsAwardIds = useMemo(() => new Set(cmsAwards.map((a) => a.id)), [cmsAwards]);
@@ -351,11 +369,16 @@ export const CmsDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
       isLoadingCms,
       cmsError,
       authReady,
-      user,
+      authMode,
+      needsSetup,
+      adminToken,
+      adminUsername,
       isAdminUser,
       authError,
-      signInWithGoogle,
+      loginAdmin,
+      setupFirstRunAdmin,
       signOutAdmin,
+      refreshAdminStatus,
       refreshCmsData,
     }),
     [
@@ -370,11 +393,16 @@ export const CmsDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
       isLoadingCms,
       cmsError,
       authReady,
-      user,
+      authMode,
+      needsSetup,
+      adminToken,
+      adminUsername,
       isAdminUser,
       authError,
-      signInWithGoogle,
+      loginAdmin,
+      setupFirstRunAdmin,
       signOutAdmin,
+      refreshAdminStatus,
       refreshCmsData,
     ]
   );

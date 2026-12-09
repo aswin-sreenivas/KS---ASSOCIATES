@@ -1,59 +1,33 @@
 import fs from 'node:fs';
-import http from 'node:http';
+import os from 'node:os';
 import path from 'node:path';
 import { chromium } from 'playwright';
+import { createServerApp } from '../server.ts';
 
 const ROOT_DIR = process.cwd();
-const DIST_DIR = path.join(ROOT_DIR, 'dist');
 const ARTIFACT_DIR =
   process.env.QA_ARTIFACT_DIR ||
   path.join(ROOT_DIR, '.aistudio', 'artifacts', 'brain', '15b755b4-d48a-4eea-a9ea-fb2d455ba07b');
 
-const MIME_TYPES = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'application/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.json': 'application/json; charset=utf-8',
-  '.webp': 'image/webp',
-  '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg',
-  '.png': 'image/png',
-  '.svg': 'image/svg+xml',
-  '.xml': 'application/xml; charset=utf-8',
-  '.txt': 'text/plain; charset=utf-8',
-};
+async function startDistServer() {
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ks-qa-'));
+  const tempDbPath = path.join(tempDir, 'qa-cms.db');
+  const { app, db } = await createServerApp({
+    dbPath: tempDbPath,
+    forceStatic: true,
+  });
 
-function startDistServer(port = 0) {
   return new Promise((resolve, reject) => {
-    const server = http.createServer((req, res) => {
-      const reqPath = decodeURIComponent((req.url || '/').split('?')[0]);
-      let filePath = path.join(DIST_DIR, reqPath);
-
-      if (fs.existsSync(filePath) && fs.statSync(filePath).isDirectory()) {
-        filePath = path.join(filePath, 'index.html');
-      } else if (!fs.existsSync(filePath) && !path.extname(filePath)) {
-        const dirIndex = path.join(DIST_DIR, reqPath, 'index.html');
-        if (fs.existsSync(dirIndex)) {
-          filePath = dirIndex;
-        }
-      }
-
-      if (fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
-        const ext = path.extname(filePath).toLowerCase();
-        res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
-        fs.createReadStream(filePath).pipe(res);
-      } else {
-        const notFoundPath = path.join(DIST_DIR, '404.html');
-        res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' });
-        fs.createReadStream(notFoundPath).pipe(res);
-      }
-    });
-
-    server.on('error', reject);
-    server.listen(port, '127.0.0.1', () => {
+    const server = app.listen(0, '127.0.0.1', () => {
       const addr = server.address();
-      resolve({ server, baseUrl: `http://127.0.0.1:${addr.port}` });
+      resolve({
+        server,
+        db,
+        tempDir,
+        baseUrl: `http://127.0.0.1:${addr.port}`,
+      });
     });
+    server.on('error', reject);
   });
 }
 
@@ -111,7 +85,7 @@ function resolveChromiumExecutable() {
 
 async function main() {
   fs.mkdirSync(ARTIFACT_DIR, { recursive: true });
-  const { server, baseUrl } = await startDistServer(0);
+  const { server, db, tempDir, baseUrl } = await startDistServer();
 
   const report = {
     executedAt: new Date().toISOString(),
@@ -411,14 +385,16 @@ async function main() {
       passed: enquiryModalOpen && enquiryModalClosed,
     });
 
-    // 3i. Hidden Admin access via Footer link, Ctrl+Shift+A shortcut & Google Login Gate verification
+    // 3i. Hidden Admin access via stealth Footer button, Ctrl+Shift+A shortcut & Username/Password Gate verification
     await gotoPage('/');
-    await page.getByRole('link', { name: 'Administrator Portal Login' }).click();
+    await page.getByRole('button', { name: 'Administrator Portal Login' }).click();
     await page.getByRole('heading', { name: /Admin Login/i }).waitFor({ state: 'visible', timeout: 5000 });
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.waitForTimeout(250);
     const adminUrlMatched = page.url().includes('/admin');
-    const googleSignInBtnVisible = await page.getByRole('button', { name: /Sign in with Google/i }).isVisible();
+    const usernameInputVisible = await page.locator('input[name="username"]').isVisible();
+    const passwordInputVisible = await page.locator('input[name="password"]').isVisible();
+    const googleSignInCount = await page.getByRole('button', { name: /Sign in with Google/i }).count();
     const robotsMeta = await page.locator('meta[name="robots"]').getAttribute('content');
     const adminDesktopOverflow = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth
@@ -426,6 +402,28 @@ async function main() {
     const adminShot = path.join(ARTIFACT_DIR, 'qa_admin_1440.png');
     await page.screenshot({ path: adminShot, fullPage: true });
     report.screenshots.push(adminShot);
+
+    // Complete first-run setup / sign-in inside isolated temp DB and verify authenticated CMS + sign-out
+    const qaUser = 'ksadmin';
+    const qaPass = 'KsPass2026!Check';
+    await page.locator('input[name="username"]').fill(qaUser);
+    await page.locator('input[name="password"]').fill(qaPass);
+    const confirmCount = await page.locator('input[name="confirmPassword"]').count();
+    if (confirmCount > 0) {
+      await page.locator('input[name="confirmPassword"]').fill(qaPass);
+    }
+    await page.locator('form button[type="submit"]').click();
+    await page.getByRole('heading', { name: /Content & Project Manager/i }).waitFor({ state: 'visible', timeout: 5000 });
+    const managerLoaded = await page.getByRole('heading', { name: /Content & Project Manager/i }).isVisible();
+
+    await page.getByRole('button', { name: 'Sign Out' }).click();
+    await page.getByRole('heading', { name: /Administrator Sign-In/i }).waitFor({ state: 'visible', timeout: 5000 });
+    await page.locator('input[name="username"]').fill(qaUser);
+    await page.locator('input[name="password"]').fill(qaPass);
+    await page.locator('form button[type="submit"]').click();
+    await page.getByRole('heading', { name: /Content & Project Manager/i }).waitFor({ state: 'visible', timeout: 5000 });
+    const passwordReloginSucceeded = await page.getByRole('heading', { name: /Content & Project Manager/i }).isVisible();
+
     await page.setViewportSize({ width: 375, height: 812 });
     await page.waitForTimeout(100);
     const adminMobileOverflow = await page.evaluate(
@@ -434,19 +432,27 @@ async function main() {
     // Also verify Ctrl+Shift+A shortcut from homepage
     await gotoPage('/');
     await page.keyboard.press('Control+Shift+A');
-    await page.getByRole('heading', { name: /Admin Login/i }).waitFor({ state: 'visible', timeout: 5000 });
+    await page.getByRole('heading', { name: /Content & Project Manager|Admin Login/i }).waitFor({ state: 'visible', timeout: 5000 });
     const shortcutNavigatedToAdmin = page.url().includes('/admin');
     recordCheck(report.interactions, {
       name: 'Hidden Admin Login Portal & Access Gate',
       adminUrlMatched,
-      googleSignInBtnVisible,
+      usernameInputVisible,
+      passwordInputVisible,
+      googleSignInRemoved: googleSignInCount === 0,
+      managerLoaded,
+      passwordReloginSucceeded,
       robotsMeta,
       adminDesktopOverflow,
       adminMobileOverflow,
       shortcutNavigatedToAdmin,
       passed:
         adminUrlMatched &&
-        googleSignInBtnVisible &&
+        usernameInputVisible &&
+        passwordInputVisible &&
+        googleSignInCount === 0 &&
+        managerLoaded &&
+        passwordReloginSucceeded &&
         robotsMeta === 'noindex, nofollow' &&
         !adminDesktopOverflow &&
         !adminMobileOverflow &&
@@ -488,6 +494,8 @@ async function main() {
   } finally {
     if (browser) await browser.close();
     server.close();
+    db.close();
+    fs.rmSync(tempDir, { recursive: true, force: true });
   }
 }
 

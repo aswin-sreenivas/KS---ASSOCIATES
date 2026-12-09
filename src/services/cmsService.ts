@@ -1,28 +1,9 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * K S Associates – Firestore CMS Service with Blueprint-Synchronized Validation
+ * K S Associates – CMS API Client & Image Compression Utilities
  */
 
-import {
-  collection,
-  deleteDoc,
-  doc,
-  getDoc,
-  getDocs,
-  limit,
-  orderBy,
-  query,
-  serverTimestamp,
-  setDoc,
-  updateDoc,
-} from 'firebase/firestore';
-import {
-  db,
-  OperationType,
-  handleFirestoreError,
-  isBootstrappedAdminEmail,
-} from '../lib/firebase';
 import { AwardCertificateItem, ProjectItem } from '../data/company';
 import { GalleryItem } from '../utils/galleryData';
 
@@ -82,6 +63,21 @@ export interface CmsGalleryDoc {
   updatedAt?: unknown;
 }
 
+export type AdminAuthMode = 'env' | 'claimed' | 'setup' | 'unavailable';
+
+export interface AdminStatusResponse {
+  authMode: AdminAuthMode;
+  needsSetup: boolean;
+  authenticated: boolean;
+  username: string | null;
+}
+
+export interface AdminLoginResponse {
+  token: string;
+  username: string;
+  authMode: 'env' | 'claimed';
+}
+
 export const BLUEPRINT_LIMITS = {
   idPattern: /^[a-zA-Z0-9_-]+$/,
   idMin: 2,
@@ -124,9 +120,21 @@ function clipText(val: string, max: number): string {
   return val.trim().slice(0, max);
 }
 
+async function parseJsonResponse<T>(res: Response): Promise<T> {
+  const contentType = res.headers.get('content-type') || '';
+  if (!contentType.includes('application/json')) {
+    throw new Error(`Unexpected server response (${res.status}).`);
+  }
+  const data = (await res.json()) as T & { error?: string };
+  if (!res.ok) {
+    throw new Error(data.error || `Request failed with status ${res.status}.`);
+  }
+  return data;
+}
+
 /**
- * Compresses a user-selected image file to <= 180KB WebP/JPEG data URI so it fits
- * well inside Firestore document & blueprint byte limits (<= 250,000 chars).
+ * Compresses a user-selected image file to <= 185KB WebP/JPEG data URI so it fits
+ * cleanly inside backend & CMS payload limits (<= 250,000 chars).
  */
 export async function compressImageFileForCms(file: File): Promise<string> {
   if (!file.type.startsWith('image/')) {
@@ -177,22 +185,65 @@ export async function compressImageFileForCms(file: File): Promise<string> {
   }
 }
 
-export async function checkIsUserAdmin(
-  uid?: string | null,
-  email?: string | null,
-  emailVerified?: boolean | null
-): Promise<boolean> {
-  if (!uid || !email || !emailVerified) return false;
-  if (isBootstrappedAdminEmail(email)) return true;
-  const path = `admins/${uid}`;
+export async function fetchAdminStatus(token?: string | null): Promise<AdminStatusResponse> {
   try {
-    const snap = await getDoc(doc(db, 'admins', uid));
-    return snap.exists();
-  } catch (error) {
-    // Non-admins receive permission-denied on other admins docs, though self-get is permitted;
-    // return false cleanly rather than crashing public pages.
-    console.warn(`Admin role verification checked for ${path}:`, error);
-    return false;
+    const res = await fetch('/api/admin/status', {
+      method: 'GET',
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    });
+    const contentType = res.headers.get('content-type') || '';
+    if (!res.ok || !contentType.includes('application/json')) {
+      return {
+        authMode: 'unavailable',
+        needsSetup: false,
+        authenticated: false,
+        username: null,
+      };
+    }
+    return (await res.json()) as AdminStatusResponse;
+  } catch {
+    return {
+      authMode: 'unavailable',
+      needsSetup: false,
+      authenticated: false,
+      username: null,
+    };
+  }
+}
+
+export async function setupInitialAdmin(
+  username: string,
+  password: string
+): Promise<AdminLoginResponse> {
+  const res = await fetch('/api/admin/setup', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, password }),
+  });
+  return parseJsonResponse<AdminLoginResponse>(res);
+}
+
+export async function loginAdminWithCredentials(
+  username: string,
+  password: string
+): Promise<AdminLoginResponse> {
+  const res = await fetch('/api/admin/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, password }),
+  });
+  return parseJsonResponse<AdminLoginResponse>(res);
+}
+
+export async function logoutAdminSession(token: string | null): Promise<void> {
+  if (!token) return;
+  try {
+    await fetch('/api/admin/logout', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  } catch {
+    // Ignore transient disconnect errors during sign-out
   }
 }
 
@@ -201,29 +252,25 @@ export async function fetchAllCmsCollections(): Promise<{
   awards: CmsAwardDoc[];
   gallery: CmsGalleryDoc[];
 }> {
-  const [projectsSnap, awardsSnap, gallerySnap] = await Promise.all([
-    getDocs(query(collection(db, 'cms_projects'), orderBy('updatedAt', 'desc'), limit(50))).catch(
-      (error) => {
-        handleFirestoreError(error, OperationType.LIST, 'cms_projects');
-      }
-    ),
-    getDocs(query(collection(db, 'cms_awards'), orderBy('updatedAt', 'desc'), limit(50))).catch(
-      (error) => {
-        handleFirestoreError(error, OperationType.LIST, 'cms_awards');
-      }
-    ),
-    getDocs(query(collection(db, 'cms_gallery'), orderBy('updatedAt', 'desc'), limit(50))).catch(
-      (error) => {
-        handleFirestoreError(error, OperationType.LIST, 'cms_gallery');
-      }
-    ),
-  ]);
-
-  return {
-    projects: projectsSnap.docs.map((d) => d.data() as CmsProjectDoc),
-    awards: awardsSnap.docs.map((d) => d.data() as CmsAwardDoc),
-    gallery: gallerySnap.docs.map((d) => d.data() as CmsGalleryDoc),
-  };
+  try {
+    const res = await fetch('/api/cms', { method: 'GET' });
+    const contentType = res.headers.get('content-type') || '';
+    if (!res.ok || !contentType.includes('application/json')) {
+      return { projects: [], awards: [], gallery: [] };
+    }
+    const data = (await res.json()) as {
+      projects?: CmsProjectDoc[];
+      awards?: CmsAwardDoc[];
+      gallery?: CmsGalleryDoc[];
+    };
+    return {
+      projects: Array.isArray(data.projects) ? data.projects : [],
+      awards: Array.isArray(data.awards) ? data.awards : [],
+      gallery: Array.isArray(data.gallery) ? data.gallery : [],
+    };
+  } catch {
+    return { projects: [], awards: [], gallery: [] };
+  }
 }
 
 export interface SaveProjectInput {
@@ -241,14 +288,8 @@ export interface SaveProjectInput {
   verified: boolean;
 }
 
-export async function saveCmsProject(
-  uid: string,
-  input: SaveProjectInput,
-  existsInFirestore: boolean
-): Promise<void> {
+export async function saveCmsProject(token: string, input: SaveProjectInput): Promise<void> {
   const docId = input.id ? sanitizeSlugId(input.id, 'proj') : sanitizeSlugId(input.title, 'proj');
-  const docPath = `cms_projects/${docId}`;
-
   const title = clipText(input.title, BLUEPRINT_LIMITS.titleMax);
   const location = clipText(input.location, BLUEPRINT_LIMITS.locationMax);
   const clientName = clipText(input.clientName, BLUEPRINT_LIMITS.clientNameMax);
@@ -266,77 +307,49 @@ export async function saveCmsProject(
     throw new Error('Provide a valid cover image URL or compressed photo under 250KB.');
   }
 
-  const ref = doc(db, 'cms_projects', docId);
-  try {
-    if (existsInFirestore) {
-      await updateDoc(ref, {
-        title,
-        projectType: input.projectType,
-        category: input.category,
-        status: input.status,
-        location,
-        clientName,
-        clientSector,
-        totalArea,
-        image,
-        description,
-        verified: Boolean(input.verified),
-        updatedBy: uid,
-        updatedAt: serverTimestamp(),
-      });
-    } else {
-      await setDoc(ref, {
-        id: docId,
-        title,
-        projectType: input.projectType,
-        category: input.category,
-        status: input.status,
-        location,
-        clientName,
-        clientSector,
-        totalArea,
-        image,
-        description,
-        verified: Boolean(input.verified),
-        createdBy: uid,
-        updatedBy: uid,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-    }
-  } catch (error) {
-    handleFirestoreError(
-      error,
-      existsInFirestore ? OperationType.UPDATE : OperationType.CREATE,
-      docPath
-    );
-  }
+  const res = await fetch('/api/cms/projects', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({
+      id: docId,
+      title,
+      projectType: input.projectType,
+      category: input.category,
+      status: input.status,
+      location,
+      clientName,
+      clientSector,
+      totalArea,
+      image,
+      description,
+      verified: Boolean(input.verified),
+    }),
+  });
+  await parseJsonResponse(res);
 }
 
 export async function updateCmsProjectStatus(
-  uid: string,
+  token: string,
   project: ProjectItem,
-  nextStatus: ProjectItem['status'],
-  existsInFirestore: boolean
+  nextStatus: ProjectItem['status']
 ): Promise<void> {
   const docId = sanitizeSlugId(project.id, 'proj');
-  const docPath = `cms_projects/${docId}`;
-  const ref = doc(db, 'cms_projects', docId);
-
-  try {
-    if (existsInFirestore) {
-      await updateDoc(ref, {
-        status: nextStatus,
-        updatedBy: uid,
-        updatedAt: serverTimestamp(),
-      });
-    } else {
-      await setDoc(ref, {
+  const res = await fetch(`/api/cms/projects/${encodeURIComponent(docId)}/status`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({
+      status: nextStatus,
+      project: {
         id: docId,
         title: clipText(project.title, BLUEPRINT_LIMITS.titleMax),
         projectType: project.projectType,
         category: project.category,
-        status: nextStatus,
         location: clipText(project.location, BLUEPRINT_LIMITS.locationMax),
         clientName: clipText(project.client.name, BLUEPRINT_LIMITS.clientNameMax),
         clientSector: clipText(project.client.sector, BLUEPRINT_LIMITS.clientSectorMax),
@@ -344,28 +357,18 @@ export async function updateCmsProjectStatus(
         image: project.image,
         description: clipText(project.description, BLUEPRINT_LIMITS.descriptionMax),
         verified: Boolean(project.verified),
-        createdBy: uid,
-        updatedBy: uid,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-    }
-  } catch (error) {
-    handleFirestoreError(
-      error,
-      existsInFirestore ? OperationType.UPDATE : OperationType.CREATE,
-      docPath
-    );
-  }
+      },
+    }),
+  });
+  await parseJsonResponse(res);
 }
 
-export async function deleteCmsProjectOverride(projectId: string): Promise<void> {
-  const docPath = `cms_projects/${projectId}`;
-  try {
-    await deleteDoc(doc(db, 'cms_projects', projectId));
-  } catch (error) {
-    handleFirestoreError(error, OperationType.DELETE, docPath);
-  }
+export async function deleteCmsProjectOverride(token: string, projectId: string): Promise<void> {
+  const res = await fetch(`/api/cms/projects/${encodeURIComponent(projectId)}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  await parseJsonResponse(res);
 }
 
 export interface SaveAwardInput {
@@ -386,14 +389,8 @@ export interface SaveAwardInput {
   showInScroll: boolean;
 }
 
-export async function saveCmsAward(
-  uid: string,
-  input: SaveAwardInput,
-  existsInFirestore: boolean
-): Promise<void> {
+export async function saveCmsAward(token: string, input: SaveAwardInput): Promise<void> {
   const docId = input.id ? sanitizeSlugId(input.id, 'award') : sanitizeSlugId(input.title, 'award');
-  const docPath = `cms_awards/${docId}`;
-
   const referenceCode = clipText(input.referenceCode, BLUEPRINT_LIMITS.refCodeMax);
   const title = clipText(input.title, BLUEPRINT_LIMITS.awardTitleMax);
   const issuer = clipText(input.issuer, BLUEPRINT_LIMITS.issuerMax);
@@ -418,66 +415,39 @@ export async function saveCmsAward(
     throw new Error('Provide a valid certificate image URL or compressed photo under 250KB.');
   }
 
-  const ref = doc(db, 'cms_awards', docId);
-  try {
-    if (existsInFirestore) {
-      await updateDoc(ref, {
-        category: input.category,
-        referenceCode,
-        title,
-        issuer,
-        issuerNote,
-        recipient,
-        date,
-        location,
-        domain,
-        image,
-        pdfUrl,
-        summary,
-        quote,
-        showInScroll: Boolean(input.showInScroll),
-        updatedBy: uid,
-        updatedAt: serverTimestamp(),
-      });
-    } else {
-      await setDoc(ref, {
-        id: docId,
-        category: input.category,
-        referenceCode,
-        title,
-        issuer,
-        issuerNote,
-        recipient,
-        date,
-        location,
-        domain,
-        image,
-        pdfUrl,
-        summary,
-        quote,
-        showInScroll: Boolean(input.showInScroll),
-        createdBy: uid,
-        updatedBy: uid,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-    }
-  } catch (error) {
-    handleFirestoreError(
-      error,
-      existsInFirestore ? OperationType.UPDATE : OperationType.CREATE,
-      docPath
-    );
-  }
+  const res = await fetch('/api/cms/awards', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({
+      id: docId,
+      category: input.category,
+      referenceCode,
+      title,
+      issuer,
+      issuerNote,
+      recipient,
+      date,
+      location,
+      domain,
+      image,
+      pdfUrl,
+      summary,
+      quote,
+      showInScroll: Boolean(input.showInScroll),
+    }),
+  });
+  await parseJsonResponse(res);
 }
 
-export async function deleteCmsAward(awardId: string): Promise<void> {
-  const docPath = `cms_awards/${awardId}`;
-  try {
-    await deleteDoc(doc(db, 'cms_awards', awardId));
-  } catch (error) {
-    handleFirestoreError(error, OperationType.DELETE, docPath);
-  }
+export async function deleteCmsAward(token: string, awardId: string): Promise<void> {
+  const res = await fetch(`/api/cms/awards/${encodeURIComponent(awardId)}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  await parseJsonResponse(res);
 }
 
 export interface SaveGalleryPhotoInput {
@@ -492,13 +462,10 @@ export interface SaveGalleryPhotoInput {
 }
 
 export async function saveCmsGalleryPhoto(
-  uid: string,
-  input: SaveGalleryPhotoInput,
-  existsInFirestore: boolean
+  token: string,
+  input: SaveGalleryPhotoInput
 ): Promise<void> {
   const docId = input.id ? sanitizeSlugId(input.id, 'photo') : sanitizeSlugId(input.title, 'photo');
-  const docPath = `cms_gallery/${docId}`;
-
   const title = clipText(input.title, BLUEPRINT_LIMITS.awardTitleMax);
   const categoryLabel = clipText(input.categoryLabel, BLUEPRINT_LIMITS.categoryLabelMax);
   const location = clipText(input.location, BLUEPRINT_LIMITS.shortLocationMax);
@@ -514,52 +481,32 @@ export async function saveCmsGalleryPhoto(
     throw new Error('Provide a valid photo URL or compressed image under 250KB.');
   }
 
-  const ref = doc(db, 'cms_gallery', docId);
-  try {
-    if (existsInFirestore) {
-      await updateDoc(ref, {
-        title,
-        category: input.category,
-        categoryLabel,
-        location,
-        caption,
-        image,
-        linkedProjectId,
-        updatedBy: uid,
-        updatedAt: serverTimestamp(),
-      });
-    } else {
-      await setDoc(ref, {
-        id: docId,
-        title,
-        category: input.category,
-        categoryLabel,
-        location,
-        caption,
-        image,
-        linkedProjectId,
-        createdBy: uid,
-        updatedBy: uid,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-    }
-  } catch (error) {
-    handleFirestoreError(
-      error,
-      existsInFirestore ? OperationType.UPDATE : OperationType.CREATE,
-      docPath
-    );
-  }
+  const res = await fetch('/api/cms/gallery', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({
+      id: docId,
+      title,
+      category: input.category,
+      categoryLabel,
+      location,
+      caption,
+      image,
+      linkedProjectId,
+    }),
+  });
+  await parseJsonResponse(res);
 }
 
-export async function deleteCmsGalleryPhoto(photoId: string): Promise<void> {
-  const docPath = `cms_gallery/${photoId}`;
-  try {
-    await deleteDoc(doc(db, 'cms_gallery', photoId));
-  } catch (error) {
-    handleFirestoreError(error, OperationType.DELETE, docPath);
-  }
+export async function deleteCmsGalleryPhoto(token: string, photoId: string): Promise<void> {
+  const res = await fetch(`/api/cms/gallery/${encodeURIComponent(photoId)}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  await parseJsonResponse(res);
 }
 
 export function mapCmsProjectToProjectItem(

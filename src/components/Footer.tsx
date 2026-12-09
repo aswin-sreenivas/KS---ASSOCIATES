@@ -156,7 +156,21 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
 
         <div className="ks-footer-bottom">
           <p>
-            © {currentYear} <strong className="text-white">K S Associates</strong>. All rights reserved. Engineering Construction &amp; Surveying.
+            <button
+              type="button"
+              onMouseEnter={() => {
+                void preloadPageComponent('admin');
+              }}
+              onFocus={() => {
+                void preloadPageComponent('admin');
+              }}
+              onClick={() => onNavigate('admin')}
+              className="inline-flex items-center justify-center min-w-[24px] min-h-[24px] -ml-1.5 mr-0.5 text-inherit hover:text-[#C6A65B] transition-colors rounded-[2px] cursor-default focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C6A65B]"
+              aria-label="Administrator Portal Login"
+            >
+              ©
+            </button>
+            {currentYear} <strong className="text-white">K S Associates</strong>. All rights reserved. Engineering Construction &amp; Surveying.
           </p>
           <p className="ks-footer-legal">
             <span>GSTIN: {COMPANY_INFO.gstin}</span>
@@ -166,26 +180,6 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
             <span>
               Website built by <strong className="text-[#C6A65B]">ShadowStack.web</strong>
             </span>
-            <span aria-hidden="true">·</span>
-            <a
-              href={getRoutePath('admin')}
-              onMouseEnter={() => {
-                void preloadPageComponent('admin');
-              }}
-              onFocus={() => {
-                void preloadPageComponent('admin');
-              }}
-              onClick={(e) => {
-                e.preventDefault();
-                onNavigate('admin');
-              }}
-              className="inline-flex items-center gap-1 px-1.5 py-1 text-white/80 hover:text-[#C6A65B] transition-colors rounded-[2px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C6A65B]"
-              aria-label="Administrator Portal Login"
-              title="Staff Admin Login (Ctrl+Shift+A)"
-            >
-              <Icon name="lock" className="ks-icon" />
-              <span>Admin</span>
-            </a>
           </p>
         </div>
       </div>

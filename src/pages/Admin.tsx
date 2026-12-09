@@ -64,11 +64,15 @@ export const Admin: React.FC<AdminProps> = ({ onNavigate }) => {
     cmsGalleryIds,
     cmsAwardsRaw,
     authReady,
-    user,
+    authMode,
+    needsSetup,
+    adminToken,
+    adminUsername,
     isAdminUser,
     authError,
     isLoadingCms,
-    signInWithGoogle,
+    loginAdmin,
+    setupFirstRunAdmin,
     signOutAdmin,
     refreshCmsData,
   } = useCmsData();
@@ -79,6 +83,14 @@ export const Admin: React.FC<AdminProps> = ({ onNavigate }) => {
     null
   );
   const [isBusy, setIsBusy] = useState(false);
+
+  // Admin Login / First-Run Claim State
+  const [usernameInput, setUsernameInput] = useState('');
+  const [passwordInput, setPasswordInput] = useState('');
+  const [confirmPasswordInput, setConfirmPasswordInput] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [localAuthError, setLocalAuthError] = useState<string | null>(null);
+  const [isAuthenticating, setIsAuthenticating] = useState(false);
 
   // Project Form State
   const [showProjectForm, setShowProjectForm] = useState(false);
@@ -227,17 +239,12 @@ export const Admin: React.FC<AdminProps> = ({ onNavigate }) => {
     project: ProjectItem,
     nextStatus: ProjectItem['status']
   ) => {
-    if (!user) return;
+    if (!adminToken) return;
     if (project.status === nextStatus) return;
     setIsBusy(true);
     setFeedback(null);
     try {
-      await updateCmsProjectStatus(
-        user.uid,
-        project,
-        nextStatus,
-        cmsProjectIds.has(project.id)
-      );
+      await updateCmsProjectStatus(adminToken, project, nextStatus);
       await refreshCmsData();
       showToast('success', `"${project.title}" updated to ${nextStatus}.`);
     } catch (err) {
@@ -249,19 +256,14 @@ export const Admin: React.FC<AdminProps> = ({ onNavigate }) => {
 
   const handleProjectSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user) return;
+    if (!adminToken) return;
     setIsBusy(true);
     setFeedback(null);
     try {
-      const exists = Boolean(editingProjectId && cmsProjectIds.has(editingProjectId));
-      await saveCmsProject(
-        user.uid,
-        {
-          id: editingProjectId || undefined,
-          ...projectForm,
-        },
-        exists
-      );
+      await saveCmsProject(adminToken, {
+        id: editingProjectId || undefined,
+        ...projectForm,
+      });
       await refreshCmsData();
       setShowProjectForm(false);
       setEditingProjectId(null);
@@ -274,11 +276,11 @@ export const Admin: React.FC<AdminProps> = ({ onNavigate }) => {
   };
 
   const handleDeleteProject = async (projectId: string) => {
-    if (!cmsProjectIds.has(projectId)) return;
+    if (!adminToken || !cmsProjectIds.has(projectId)) return;
     setIsBusy(true);
     setFeedback(null);
     try {
-      await deleteCmsProjectOverride(projectId);
+      await deleteCmsProjectOverride(adminToken, projectId);
       await refreshCmsData();
       showToast('success', 'Project entry removed from live CMS records.');
     } catch (err) {
@@ -337,19 +339,14 @@ export const Admin: React.FC<AdminProps> = ({ onNavigate }) => {
 
   const handleAwardSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user) return;
+    if (!adminToken) return;
     setIsBusy(true);
     setFeedback(null);
     try {
-      const exists = Boolean(editingAwardId && cmsAwardIds.has(editingAwardId));
-      await saveCmsAward(
-        user.uid,
-        {
-          id: editingAwardId || undefined,
-          ...awardForm,
-        },
-        exists
-      );
+      await saveCmsAward(adminToken, {
+        id: editingAwardId || undefined,
+        ...awardForm,
+      });
       await refreshCmsData();
       setShowAwardForm(false);
       setEditingAwardId(null);
@@ -365,11 +362,11 @@ export const Admin: React.FC<AdminProps> = ({ onNavigate }) => {
   };
 
   const handleDeleteAward = async (awardId: string) => {
-    if (!cmsAwardIds.has(awardId)) return;
+    if (!adminToken || !cmsAwardIds.has(awardId)) return;
     setIsBusy(true);
     setFeedback(null);
     try {
-      await deleteCmsAward(awardId);
+      await deleteCmsAward(adminToken, awardId);
       await refreshCmsData();
       showToast('success', 'Certificate / award record deleted.');
     } catch (err) {
@@ -410,19 +407,14 @@ export const Admin: React.FC<AdminProps> = ({ onNavigate }) => {
 
   const handleGallerySubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user) return;
+    if (!adminToken) return;
     setIsBusy(true);
     setFeedback(null);
     try {
-      const exists = Boolean(editingGalleryId && cmsGalleryIds.has(editingGalleryId));
-      await saveCmsGalleryPhoto(
-        user.uid,
-        {
-          id: editingGalleryId || undefined,
-          ...galleryForm,
-        },
-        exists
-      );
+      await saveCmsGalleryPhoto(adminToken, {
+        id: editingGalleryId || undefined,
+        ...galleryForm,
+      });
       await refreshCmsData();
       setShowGalleryForm(false);
       setEditingGalleryId(null);
@@ -438,17 +430,55 @@ export const Admin: React.FC<AdminProps> = ({ onNavigate }) => {
   };
 
   const handleDeleteGallery = async (photoId: string) => {
-    if (!cmsGalleryIds.has(photoId)) return;
+    if (!adminToken || !cmsGalleryIds.has(photoId)) return;
     setIsBusy(true);
     setFeedback(null);
     try {
-      await deleteCmsGalleryPhoto(photoId);
+      await deleteCmsGalleryPhoto(adminToken, photoId);
       await refreshCmsData();
       showToast('success', 'Gallery photo removed.');
     } catch (err) {
       showToast('error', err instanceof Error ? err.message : 'Could not delete photo.');
     } finally {
       setIsBusy(false);
+    }
+  };
+
+  const handleAuthSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLocalAuthError(null);
+    const trimmedUser = usernameInput.trim();
+    if (!trimmedUser) {
+      setLocalAuthError('Please enter the administrator username.');
+      return;
+    }
+    if (!passwordInput) {
+      setLocalAuthError('Please enter the administrator password.');
+      return;
+    }
+
+    if (needsSetup) {
+      if (passwordInput.length < 8) {
+        setLocalAuthError('Create a password with at least 8 characters.');
+        return;
+      }
+      if (passwordInput !== confirmPasswordInput) {
+        setLocalAuthError('Password and confirmation do not match.');
+        return;
+      }
+    }
+
+    setIsAuthenticating(true);
+    try {
+      const ok = needsSetup
+        ? await setupFirstRunAdmin(trimmedUser, passwordInput)
+        : await loginAdmin(trimmedUser, passwordInput);
+      if (ok) {
+        setPasswordInput('');
+        setConfirmPasswordInput('');
+      }
+    } finally {
+      setIsAuthenticating(false);
     }
   };
 
@@ -463,7 +493,8 @@ export const Admin: React.FC<AdminProps> = ({ onNavigate }) => {
     );
   }
 
-  if (!user || !isAdminUser) {
+  if (!isAdminUser) {
+    const combinedAuthError = localAuthError || authError;
     return (
       <div className="ks-page-wrap">
         <section className="ks-page-header mb-12">
@@ -472,7 +503,7 @@ export const Admin: React.FC<AdminProps> = ({ onNavigate }) => {
               <span className="ks-kicker ks-kicker--light">Private Office Workspace</span>
               <h1 className="ks-page-header__title">K S Associates · Admin Login</h1>
               <p className="ks-page-header__desc">
-                Sign in with your authorized Google account to update project statuses, publish new projects, upload certificates, and add site photographs.
+                Sign in with your administrator username and password to update project statuses, publish new projects, upload certificates, and add site photographs.
               </p>
             </div>
           </div>
@@ -486,61 +517,118 @@ export const Admin: React.FC<AdminProps> = ({ onNavigate }) => {
               </div>
               <div>
                 <h2 className="text-lg font-heading font-semibold text-[#343A24]">
-                  {user ? 'Account Not Authorized' : 'Administrator Sign-In'}
+                  {needsSetup ? 'First-Run Administrator Setup' : 'Administrator Sign-In'}
                 </h2>
                 <p className="text-xs text-[#595B53]">
-                  Simple one-click verification via Google Account
+                  {needsSetup
+                    ? 'Set your initial portal username and password'
+                    : 'Sign in with your configured office credentials'}
                 </p>
               </div>
             </div>
 
-            {authError && (
+            {combinedAuthError && (
               <div
                 role="alert"
                 className="p-3.5 rounded-[2px] border border-[#DC2626]/30 bg-[#FEF2F2] text-xs text-[#991B1B] leading-relaxed"
               >
-                {authError}
+                {combinedAuthError}
               </div>
             )}
 
-            {user && !isAdminUser ? (
-              <div className="space-y-4">
-                <p className="text-sm text-[#4A4D46] leading-relaxed">
-                  You are currently signed in as <strong className="text-[#292B27]">{user.email}</strong>, which does not have permission to edit live website records.
-                </p>
-                <div className="flex flex-wrap gap-3">
+            {authMode === 'unavailable' && (
+              <div
+                role="status"
+                className="p-3.5 rounded-[2px] border border-[#C6A65B]/45 bg-[#FAF8F2] text-xs text-[#4A4D46] leading-relaxed"
+              >
+                Live server authentication is available when running with the full-stack Node backend (`npm run dev` or `npm start`).
+              </div>
+            )}
+
+            {needsSetup && (
+              <div className="p-3.5 rounded-[2px] border border-[#343A24]/15 bg-[#F5F4EF] text-xs text-[#343A24] leading-relaxed">
+                No predefined admin credentials were detected in server environment secrets yet. Create the initial administrator username and password below to claim this workspace, or configure{' '}
+                <code className="font-mono">ADMIN_USERNAME</code> and{' '}
+                <code className="font-mono">ADMIN_PASSWORD</code> in Settings &rarr; Secrets.
+              </div>
+            )}
+
+            <form onSubmit={handleAuthSubmit} className="space-y-4">
+              <label className="block space-y-1.5 text-xs font-semibold text-[#292B27]">
+                <span>Username</span>
+                <input
+                  type="text"
+                  name="username"
+                  autoComplete="username"
+                  required
+                  minLength={3}
+                  maxLength={64}
+                  value={usernameInput}
+                  onChange={(e) => setUsernameInput(e.target.value)}
+                  placeholder="Enter admin username"
+                  className="w-full min-h-[44px] px-3.5 py-2 bg-white border border-[#292B27]/20 rounded-[2px] font-normal text-sm text-[#292B27] focus:outline-none focus:border-[#343A24]"
+                />
+              </label>
+
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-xs font-semibold text-[#292B27]">
+                  <label htmlFor="admin-password-input">
+                    {needsSetup ? 'Create Password (min. 8 characters)' : 'Password'}
+                  </label>
                   <button
                     type="button"
-                    onClick={() => void signInWithGoogle()}
-                    className="ks-btn ks-btn--olive"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    className="text-[11px] font-medium text-[#595B53] hover:text-[#292B27] underline"
                   >
-                    Switch Google Account
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void signOutAdmin()}
-                    className="ks-btn ks-btn--subtle"
-                  >
-                    Sign Out
+                    {showPassword ? 'Hide' : 'Show'}
                   </button>
                 </div>
+                <input
+                  id="admin-password-input"
+                  type={showPassword ? 'text' : 'password'}
+                  name="password"
+                  autoComplete={needsSetup ? 'new-password' : 'current-password'}
+                  required
+                  minLength={needsSetup ? 8 : 1}
+                  maxLength={128}
+                  value={passwordInput}
+                  onChange={(e) => setPasswordInput(e.target.value)}
+                  placeholder={needsSetup ? 'Create strong password' : 'Enter admin password'}
+                  className="w-full min-h-[44px] px-3.5 py-2 bg-white border border-[#292B27]/20 rounded-[2px] font-normal text-sm text-[#292B27] focus:outline-none focus:border-[#343A24]"
+                />
               </div>
-            ) : (
-              <div className="space-y-4">
-                <p className="text-sm text-[#4A4D46] leading-relaxed">
-                  Click below to sign in using the authorized office Google account. Changes made inside the portal update the live Projects, Awards, and Gallery pages immediately.
-                </p>
 
-                <button
-                  type="button"
-                  onClick={() => void signInWithGoogle()}
-                  className="ks-btn ks-btn--gold w-full justify-center"
-                >
-                  <Icon name="shield-check" className="ks-icon ks-icon--md" />
-                  Sign in with Google
-                </button>
-              </div>
-            )}
+              {needsSetup && (
+                <label className="block space-y-1.5 text-xs font-semibold text-[#292B27]">
+                  <span>Confirm Password</span>
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    name="confirmPassword"
+                    autoComplete="new-password"
+                    required
+                    minLength={8}
+                    maxLength={128}
+                    value={confirmPasswordInput}
+                    onChange={(e) => setConfirmPasswordInput(e.target.value)}
+                    placeholder="Re-enter password"
+                    className="w-full min-h-[44px] px-3.5 py-2 bg-white border border-[#292B27]/20 rounded-[2px] font-normal text-sm text-[#292B27] focus:outline-none focus:border-[#343A24]"
+                  />
+                </label>
+              )}
+
+              <button
+                type="submit"
+                disabled={isAuthenticating || authMode === 'unavailable'}
+                className="ks-btn ks-btn--gold w-full justify-center"
+              >
+                <Icon name="shield-check" className="ks-icon ks-icon--md" />
+                {isAuthenticating
+                  ? 'Verifying...'
+                  : needsSetup
+                    ? 'Save Admin Credentials & Sign In'
+                    : 'Sign In to Admin Portal'}
+              </button>
+            </form>
 
             <div className="pt-4 border-t border-[#292B27]/10 flex items-center justify-between text-xs text-[#595B53]">
               <span>Protected Admin Portal</span>
@@ -566,7 +654,7 @@ export const Admin: React.FC<AdminProps> = ({ onNavigate }) => {
         <div className="corporate-container flex flex-col lg:flex-row lg:items-end justify-between gap-6">
           <div className="ks-page-header__inner">
             <span className="ks-kicker ks-kicker--light">
-              Authenticated Office Session · {user.email}
+              Authenticated Office Session · {adminUsername}
             </span>
             <h1 className="ks-page-header__title">Content &amp; Project Manager</h1>
             <p className="ks-page-header__desc">

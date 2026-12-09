@@ -26,6 +26,17 @@ export interface ProjectsModuleProps {
   onNavigate?: (page: PageRoute, hashSection?: string) => void;
 }
 
+export interface AwardsModuleProps {
+  onNavigate: (page: PageRoute, hashSection?: string) => void;
+  onOpenContactModal: (service?: ServiceCategory) => void;
+}
+
+export interface GalleryModuleProps {
+  onNavigate: (page: PageRoute, hashSection?: string) => void;
+  onOpenProjectModal: (project: ProjectItem) => void;
+  onOpenContactModal: (service?: ServiceCategory) => void;
+}
+
 export interface NotFoundModuleProps {
   onNavigate?: (page: PageRoute) => void;
 }
@@ -36,6 +47,8 @@ const loadedComponents: Partial<{
   about: ComponentType<AboutModuleProps>;
   services: ComponentType<ServicesModuleProps>;
   projects: ComponentType<ProjectsModuleProps>;
+  awards: ComponentType<AwardsModuleProps>;
+  gallery: ComponentType<GalleryModuleProps>;
   contact: ComponentType<Record<string, never>>;
   'not-found': ComponentType<NotFoundModuleProps>;
 }> = {};
@@ -68,6 +81,14 @@ export function preloadPageComponent(route: AppRoute): Promise<void> {
   } else if (route === 'projects') {
     loader = import('../pages/Projects').then((m) => {
       loadedComponents.projects = m.Projects;
+    });
+  } else if (route === 'awards') {
+    loader = import('../pages/Awards').then((m) => {
+      loadedComponents.awards = m.Awards;
+    });
+  } else if (route === 'gallery') {
+    loader = import('../pages/Gallery').then((m) => {
+      loadedComponents.gallery = m.Gallery;
     });
   } else if (route === 'contact') {
     loader = import('../pages/Contact').then((m) => {

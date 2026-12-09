@@ -28,6 +28,8 @@ const SpeedInsights = (_props: { route?: string }) => null;
 const About = lazy(() => import('./pages/About').then((m) => ({ default: m.About })));
 const Services = lazy(() => import('./pages/Services').then((m) => ({ default: m.Services })));
 const Projects = lazy(() => import('./pages/Projects').then((m) => ({ default: m.Projects })));
+const Awards = lazy(() => import('./pages/Awards').then((m) => ({ default: m.Awards })));
+const Gallery = lazy(() => import('./pages/Gallery').then((m) => ({ default: m.Gallery })));
 const Contact = lazy(() => import('./pages/Contact').then((m) => ({ default: m.Contact })));
 const NotFound = lazy(() => import('./pages/NotFound').then((m) => ({ default: m.NotFound })));
 const ProjectLightbox = lazy(() =>
@@ -244,6 +246,8 @@ export default function App() {
             const PreloadedAbout = getLoadedPageComponent('about');
             const PreloadedServices = getLoadedPageComponent('services');
             const PreloadedProjects = getLoadedPageComponent('projects');
+            const PreloadedAwards = getLoadedPageComponent('awards');
+            const PreloadedGallery = getLoadedPageComponent('gallery');
             const PreloadedContact = getLoadedPageComponent('contact');
             const PreloadedNotFound = getLoadedPageComponent('not-found');
 
@@ -270,6 +274,23 @@ export default function App() {
                   onOpenProjectModal={setSelectedProject}
                   onOpenContactModal={() => handleOpenContactModal()}
                   onNavigate={handleNavigate}
+                />
+              );
+            }
+            if (currentPage === 'awards' && PreloadedAwards) {
+              return (
+                <PreloadedAwards
+                  onNavigate={handleNavigate}
+                  onOpenContactModal={handleOpenContactModal}
+                />
+              );
+            }
+            if (currentPage === 'gallery' && PreloadedGallery) {
+              return (
+                <PreloadedGallery
+                  onNavigate={handleNavigate}
+                  onOpenProjectModal={setSelectedProject}
+                  onOpenContactModal={handleOpenContactModal}
                 />
               );
             }
@@ -306,6 +327,19 @@ export default function App() {
                     onOpenProjectModal={setSelectedProject}
                     onOpenContactModal={() => handleOpenContactModal()}
                     onNavigate={handleNavigate}
+                  />
+                )}
+                {currentPage === 'awards' && (
+                  <Awards
+                    onNavigate={handleNavigate}
+                    onOpenContactModal={handleOpenContactModal}
+                  />
+                )}
+                {currentPage === 'gallery' && (
+                  <Gallery
+                    onNavigate={handleNavigate}
+                    onOpenProjectModal={setSelectedProject}
+                    onOpenContactModal={handleOpenContactModal}
                   />
                 )}
                 {currentPage === 'contact' && <Contact />}

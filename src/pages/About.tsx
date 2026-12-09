@@ -12,12 +12,10 @@ import heroImg1 from '@/src/assets/images/ks_hero_render_1793621473732.jpg';
 import constructionRccImg from '@/src/assets/images/ks_construction_rcc_1793621557021.jpg';
 import surveyingSiteImg from '@/src/assets/images/ks_surveying_site_1793621570744.jpg';
 import cadDrawingImg from '@/src/assets/pdf_extracts/royalvilla_floorplan.webp';
-import managerPortraitImg from '@/src/assets/images/ks_manager_portrait_1796747172025.jpg';
 import heroImg1Webp from '@/src/assets/optimized/ks_hero_render.webp';
 import constructionRccWebp from '@/src/assets/optimized/ks_construction_rcc.webp';
 import surveyingSiteWebp from '@/src/assets/optimized/ks_surveying_site.webp';
 import cadDrawingWebp from '@/src/assets/optimized/royalvilla_floorplan.webp';
-import managerPortraitWebp from '@/src/assets/optimized/ks_manager_portrait.webp';
 import { Icon } from '../components/Icon';
 
 interface AboutProps {
@@ -47,41 +45,117 @@ export const About: React.FC<AboutProps> = ({
       </section>
 
       <div className="corporate-container space-y-20 sm:space-y-24">
-        {/* SECTION: Engineering Manager */}
-        <section aria-labelledby="manager-heading" className="ks-leader-card">
-          <figure className="ks-leader-portrait sm:w-32">
-            <picture className="block w-full h-full">
-              <source srcSet={managerPortraitWebp} type="image/webp" />
+        {/* SECTION: Leadership */}
+        <section aria-label="Leadership Team" className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+          <article aria-labelledby="director-heading" className="ks-leader-card h-full">
+            <figure
+              className="ks-leader-portrait sm:w-32 relative flex items-center justify-center bg-gradient-to-b from-[#2E3420] to-[#202415]"
+              role="img"
+              aria-label="Placeholder portrait for Shajahan P, Managing Director"
+            >
+              <svg
+                viewBox="0 0 120 160"
+                className="w-full h-full"
+                aria-hidden="true"
+              >
+                <defs>
+                  <pattern
+                    id="leader-draft-grid"
+                    width="16"
+                    height="16"
+                    patternUnits="userSpaceOnUse"
+                  >
+                    <path
+                      d="M 16 0 L 0 0 0 16"
+                      fill="none"
+                      stroke="rgba(198,166,91,0.12)"
+                      strokeWidth="0.75"
+                    />
+                  </pattern>
+                </defs>
+                <rect width="120" height="160" fill="url(#leader-draft-grid)" />
+                <circle
+                  cx="60"
+                  cy="54"
+                  r="19"
+                  fill="rgba(198,166,91,0.18)"
+                  stroke="rgba(222,202,141,0.45)"
+                  strokeWidth="1.25"
+                />
+                <path
+                  d="M24 128c0-20 16-34 36-34s36 14 36 34"
+                  fill="rgba(198,166,91,0.16)"
+                  stroke="rgba(222,202,141,0.45)"
+                  strokeWidth="1.25"
+                  strokeLinecap="round"
+                />
+                <text
+                  x="60"
+                  y="148"
+                  textAnchor="middle"
+                  fill="#DECA8D"
+                  fontSize="9"
+                  fontWeight="600"
+                  letterSpacing="1.8"
+                >
+                  PHOTO SOON
+                </text>
+              </svg>
+            </figure>
+
+            <div className="ks-leader__body">
+              <span className="ks-kicker ks-kicker--light ks-kicker--compact">
+                Managing Director · Practice Principal
+              </span>
+              <h2 id="director-heading" className="ks-leader__name">
+                Shajahan P
+              </h2>
+              <p className="ks-leader__bio">
+                Steers overall corporate governance, client partnerships, institutional tender strategy, and quality assurance across K S Associates&apos; construction and land surveying divisions.
+              </p>
+              <p className="ks-leader__meta">
+                <span>Managing Director</span>
+                <span aria-hidden="true">·</span>
+                <span>Corporate &amp; Strategic Oversight</span>
+                <span aria-hidden="true">·</span>
+                <span>Feroke, Calicut</span>
+              </p>
+            </div>
+          </article>
+
+          <article aria-labelledby="manager-heading" className="ks-leader-card h-full">
+            <figure className="ks-leader-portrait sm:w-32">
               <img
-                src={managerPortraitImg}
-                alt="Operations and Engineering Manager at K S Associates in Feroke"
-                width={640}
-                height={857}
+                src="/assets/aistudio/WhatsApp_Image_2026-12-02_at_7.24.56_PM__1__b0ee4726.jpeg"
+                alt="Farhad P, General Manager at K S Associates in Feroke"
+                width={3024}
+                height={4032}
                 loading="eager"
                 decoding="async"
                 referrerPolicy="no-referrer"
+                className="object-[50%_22%] scale-[1.45] origin-[50%_26%]"
               />
-            </picture>
-          </figure>
+            </figure>
 
-          <div className="ks-leader__body">
-            <span className="ks-kicker ks-kicker--light ks-kicker--compact">
-              Operations &amp; Site Lead
-            </span>
-            <h2 id="manager-heading" className="ks-leader__name">
-              Engineering Manager
-            </h2>
-            <p className="ks-leader__bio max-w-3xl">
-              Directs daily field execution, Total Station &amp; DGPS land survey coordination, CAD working-drawing verification, and timely project handovers across residential, commercial, and institutional sites.
-            </p>
-            <p className="ks-leader__meta">
-              <span>Site &amp; Survey Operations</span>
-              <span aria-hidden="true">·</span>
-              <span className="font-numeric">10+ Years Field Experience</span>
-              <span aria-hidden="true">·</span>
-              <span>Kozhikode &amp; Malappuram</span>
-            </p>
-          </div>
+            <div className="ks-leader__body">
+              <span className="ks-kicker ks-kicker--light ks-kicker--compact">
+                General Manager · Operations &amp; Site Lead
+              </span>
+              <h2 id="manager-heading" className="ks-leader__name">
+                Farhad P
+              </h2>
+              <p className="ks-leader__bio">
+                Leads daily field execution, Total Station &amp; DGPS land survey coordination, CAD working-drawing verification, and timely project handovers across residential, commercial, and institutional sites.
+              </p>
+              <p className="ks-leader__meta">
+                <span>General Manager</span>
+                <span aria-hidden="true">·</span>
+                <span>Construction &amp; Survey Operations</span>
+                <span aria-hidden="true">·</span>
+                <span>Kozhikode &amp; Malappuram</span>
+              </p>
+            </div>
+          </article>
         </section>
 
         {/* SECTION 1: Company Introduction */}

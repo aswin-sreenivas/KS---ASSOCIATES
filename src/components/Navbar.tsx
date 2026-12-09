@@ -23,7 +23,9 @@ const NAV_LINKS: ReadonlyArray<{ id: PageRoute; label: string }> = [
   { id: 'about', label: 'About' },
   { id: 'services', label: 'Services' },
   { id: 'projects', label: 'Projects' },
-  { id: 'contact', label: 'Contact' },
+  { id: 'awards', label: 'Awards' },
+  { id: 'gallery', label: 'Gallery' },
+  { id: 'contact', label: 'Contact Us' },
 ];
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -122,7 +124,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
       {isMobileMenuOpen && (
         <div
-          className="fixed inset-0 z-50 bg-black/60 md:hidden"
+          className="fixed inset-0 z-50 bg-black/60 lg:hidden"
           onClick={closeMobileMenu}
         >
           <div

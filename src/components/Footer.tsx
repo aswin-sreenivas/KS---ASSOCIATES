@@ -20,7 +20,9 @@ const FOOTER_NAV_ITEMS: ReadonlyArray<{ id: PageRoute; label: string }> = [
   { id: 'about', label: 'About' },
   { id: 'services', label: 'Services' },
   { id: 'projects', label: 'Projects' },
-  { id: 'contact', label: 'Contact' },
+  { id: 'awards', label: 'Awards' },
+  { id: 'gallery', label: 'Gallery' },
+  { id: 'contact', label: 'Contact Us' },
 ];
 
 export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {

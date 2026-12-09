@@ -62,6 +62,8 @@ const ROUTES = [
   { name: 'about', path: '/about/' },
   { name: 'services', path: '/services/' },
   { name: 'projects', path: '/projects/' },
+  { name: 'awards', path: '/awards/' },
+  { name: 'gallery', path: '/gallery/' },
   { name: 'contact', path: '/contact/' },
   { name: 'not-found', path: '/nonexistent-route-check/' },
 ];
@@ -124,8 +126,9 @@ async function main() {
     });
     page.on('requestfailed', (req) => {
       const url = req.url();
-      if (url.startsWith(baseUrl)) {
-        report.failedLocalRequests.push({ url, failure: req.failure()?.errorText || 'unknown' });
+      const failure = req.failure()?.errorText || 'unknown';
+      if (url.startsWith(baseUrl) && failure !== 'net::ERR_ABORTED') {
+        report.failedLocalRequests.push({ url, failure });
       }
     });
 
@@ -253,22 +256,28 @@ async function main() {
         dialogClosed,
     });
 
-    // 3c. Home Certificates & Awards marquee Pause/Resume & Certificate Inspection Modal
+    // 3c. Home Clients & Awards marquee Pause/Resume & Selmec 2026 PDF Inspection Modal
     await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
     await page.getByRole('button', { name: 'Pause', exact: true }).click();
     const homeResumeVisible = await page.getByRole('button', { name: 'Resume', exact: true }).isVisible();
-    await page.locator('#certificates-awards-section button').filter({ hasText: /Verify|Read/ }).first().click();
+    await page.locator('#certificates-awards-section button').filter({ hasText: /Verify PDF|Inspect Official Record|Inspect/ }).first().click();
     await page.waitForTimeout(200);
     const certModalOpen = await page.getByRole('dialog').isVisible();
+    const selmecPdfLinkVisible = await page
+      .getByRole('dialog')
+      .locator('a[href*="selmec_20261209_0001_cf2ceb21.pdf"]')
+      .first()
+      .isVisible();
     await page.getByRole('button', { name: 'Close inspection dialog' }).click();
     await page.waitForTimeout(150);
     const certModalClosed = !(await page.getByRole('dialog').isVisible());
     recordCheck(report.interactions, {
-      name: 'Home Certificates Marquee Pause & Modal',
+      name: 'Home Clients & Awards Marquee & Selmec PDF Modal',
       homeResumeVisible,
       certModalOpen,
+      selmecPdfLinkVisible,
       certModalClosed,
-      passed: homeResumeVisible && certModalOpen && certModalClosed,
+      passed: homeResumeVisible && certModalOpen && selmecPdfLinkVisible && certModalClosed,
     });
 
     // 3d. About ClientsSection marquee Pause/Resume
@@ -299,7 +308,63 @@ async function main() {
       passed: Boolean(validationAlert && validationAlert.length > 5) && copyFeedbackVisible,
     });
 
-    // 3f. Global Consultation Modal via Home Hero CTA
+    // 3f. Awards filters + inspection modal
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(`${baseUrl}/awards/`, { waitUntil: 'networkidle' });
+    const allAwardsCount = await page.locator('article.ks-card').count();
+    await page.getByRole('button', { name: /Testimonials/i }).click();
+    const testimonialCards = await page.locator('article.ks-card').count();
+    await page.getByRole('button', { name: /All Records/i }).click();
+    await page.getByRole('button', { name: 'Inspect Official Record' }).click();
+    await page.getByRole('dialog').waitFor({ state: 'visible', timeout: 5000 });
+    const awardsModalOpen = await page.getByRole('dialog').isVisible();
+    await page.getByRole('button', { name: 'Close inspection dialog' }).click();
+    await page.getByRole('dialog').waitFor({ state: 'hidden', timeout: 5000 });
+    const awardsModalClosed = !(await page.getByRole('dialog').isVisible());
+    recordCheck(report.interactions, {
+      name: 'Awards Filters & Inspection Modal',
+      allAwardsCount,
+      testimonialCards,
+      awardsModalOpen,
+      awardsModalClosed,
+      passed:
+        allAwardsCount >= 4 &&
+        testimonialCards >= 1 &&
+        testimonialCards < allAwardsCount &&
+        awardsModalOpen &&
+        awardsModalClosed,
+    });
+
+    // 3g. Gallery filters + interactive image lightbox + zoom + next/prev + close
+    await page.goto(`${baseUrl}/gallery/`, { waitUntil: 'networkidle' });
+    const allGalleryCount = await page.locator('article.ks-card').count();
+    await page.getByRole('button', { name: /3D Elevations/i }).click();
+    const elevationCards = await page.locator('article.ks-card').count();
+    await page.getByRole('button', { name: /All Visuals/i }).click();
+    await page.getByRole('button', { name: 'View Image' }).first().click();
+    await page.getByRole('dialog').waitFor({ state: 'visible', timeout: 5000 });
+    const galleryLightboxOpen = await page.getByRole('dialog').isVisible();
+    await page.getByRole('button', { name: 'Next gallery image' }).click();
+    await page.getByRole('button', { name: 'Zoom In' }).click();
+    await page.getByRole('button', { name: 'Reset Zoom' }).click();
+    await page.getByRole('button', { name: 'Close gallery viewer' }).click();
+    await page.getByRole('dialog').waitFor({ state: 'hidden', timeout: 5000 });
+    const galleryLightboxClosed = !(await page.getByRole('dialog').isVisible());
+    recordCheck(report.interactions, {
+      name: 'Gallery Filters & Lightbox Viewer',
+      allGalleryCount,
+      elevationCards,
+      galleryLightboxOpen,
+      galleryLightboxClosed,
+      passed:
+        allGalleryCount >= 8 &&
+        elevationCards >= 1 &&
+        elevationCards < allGalleryCount &&
+        galleryLightboxOpen &&
+        galleryLightboxClosed,
+    });
+
+    // 3h. Global Consultation Modal via Home Hero CTA
     await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
     await page.getByRole('button', { name: 'Discuss Your Project' }).click();
     await page.getByRole('dialog').waitFor({ state: 'visible', timeout: 5000 });

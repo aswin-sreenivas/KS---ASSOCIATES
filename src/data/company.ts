@@ -40,6 +40,18 @@ import demoExteriorWebp from '@/src/assets/optimized/ks_hero_exterior_2.webp';
 import demoModernVillaWebp from '@/src/assets/optimized/ks_hero_render.webp';
 import clientSiteHandoverWebp from '@/src/assets/optimized/client_site_handover.webp';
 import bcroadFloorPlanGfWebp from '@/src/assets/optimized/bcroad_floorplan_gf.webp';
+import selmecCertWebp from '@/src/assets/optimized/selmec_certificate_2026.webp';
+import selmecCertThumbWebp from '@/src/assets/optimized/selmec_certificate_2026_thumb.webp';
+
+export const SELMEC_CERTIFICATE_PDF = '/assets/aistudio/selmec_20261209_0001_cf2ceb21.pdf';
+
+export const CLIENT_LOGOS = {
+  selmec: '/assets/aistudio/selmec_731928b4.png',
+  pwdKerala: '/assets/aistudio/pwd_kerala.jpg_e79f1b24.jpeg',
+  royalGroup: '/assets/aistudio/royal.jpg_73e391e9.jpeg',
+  elitepath: '/assets/aistudio/Modern_EPC_Contractor_Logo_d6e90aee.png',
+  moonTouch: '/assets/aistudio/moontouch.jpg_e606a2f8.jpeg',
+} as const;
 
 export interface CompanyInfo {
   name: string;
@@ -615,22 +627,99 @@ export interface ClientItem {
   deliverableMetric: string;
   status: 'Completed' | 'Ongoing' | 'Proposed' | 'Upcoming';
   details: string;
+  logo?: string;
+  monogram?: string;
+  monogramTone?: 'olive' | 'slate';
 }
 
 export const CLIENTS: ClientItem[] = [
   {
+    id: 'client-pwd-kerala',
+    clientName: 'Public Works Department, Govt. of Kerala',
+    contactPerson: 'Kerala Public Infrastructure Division',
+    sector: 'EPC & Institutional',
+    location: 'Kerala, India',
+    projectTitle: 'Public Institutional Building Structural Works (Govt. ITI Tuneri)',
+    linkedProjectId: 'govt-iti-tuneri',
+    serviceLine: 'Construction',
+    deliverableMetric: 'Govt. Institutional Civil & RCC Execution',
+    status: 'Completed',
+    logo: CLIENT_LOGOS.pwdKerala,
+    details:
+      'Executed reinforced cement concrete (RCC) structural works under approved drawings and engineering standards for Kerala Government institutional infrastructure.',
+  },
+  {
     id: 'client-selmec-epc',
     clientName: 'Selmec Engineering Construction',
-    contactPerson: 'EPC Principal Contractor Division',
+    contactPerson: 'General Manager – Projects · ISO 9001:2015 EPC Firm',
     sector: 'EPC & Institutional',
-    location: 'Tuneri, Kozhikode, Kerala',
-    projectTitle: 'Govt. ITI Building for SC Development',
+    location: 'Kozhikode, Kerala',
+    projectTitle: 'Govt. ITI Building for SC Development at Tuneri, Kerala',
     linkedProjectId: 'govt-iti-tuneri',
     serviceLine: 'Construction',
     deliverableMetric: 'RCC Foundations, Columns, Beams & Slabs',
     status: 'Completed',
+    logo: CLIENT_LOGOS.selmec,
     details:
-      'Executed complete subcontract RCC structural works for the institutional ITI complex in accordance with approved structural drawings, reinforcement schedules, and quality certifications.',
+      'Certified by M/s. Selmec Engineering Construction (30 April 2026) for structural execution of foundations, columns, beams, and slabs at Govt. ITI Tuneri.',
+  },
+  {
+    id: 'client-royal-group',
+    clientName: 'Royal Group',
+    contactPerson: 'Royal Group Developments',
+    sector: 'Commercial',
+    location: 'Feroke – Calicut, Kerala',
+    projectTitle: 'Royal Villa & Commercial Residential Engagements',
+    linkedProjectId: 'royal-villa-feroke',
+    serviceLine: 'Integrated',
+    deliverableMetric: 'CAD Planning, Site Survey & Construction',
+    status: 'Ongoing',
+    logo: CLIENT_LOGOS.royalGroup,
+    details:
+      'Engineering partner delivering site boundary mapping, architectural floor and elevation planning, and civil construction supervision in Kozhikode.',
+  },
+  {
+    id: 'client-elitepath-infra',
+    clientName: 'Elitepath Infrastructure Pvt. Ltd.',
+    contactPerson: 'EPC Contractor · Hisar, Haryana & Kerala',
+    sector: 'Infrastructure & Survey',
+    location: 'Hisar, Haryana & Kerala Corridors',
+    projectTitle: 'Civil Infrastructure Surveying & Execution Support',
+    serviceLine: 'Survey',
+    deliverableMetric: 'Total Station, DGPS & Setting-Out Works',
+    status: 'Ongoing',
+    logo: CLIENT_LOGOS.elitepath,
+    details:
+      'Provided digital topographical land surveying, route alignment verification, earthwork quantity calculations, and precision civil setting-out support.',
+  },
+  {
+    id: 'client-moontouch',
+    clientName: 'Moon Touch Constructions',
+    contactPerson: 'ISO 9001:2015 Certified Construction Partner',
+    sector: 'Commercial',
+    location: 'Calicut & Malappuram, Kerala',
+    projectTitle: 'Building Construction & Structural Coordination',
+    serviceLine: 'Construction',
+    deliverableMetric: 'RCC Framing, Layout & Site Supervision',
+    status: 'Ongoing',
+    logo: CLIENT_LOGOS.moonTouch,
+    details:
+      'Collaborated on civil building construction, reinforcement supervision, site layout verification, and quality-controlled structural concrete execution.',
+  },
+  {
+    id: 'client-sa-infra',
+    clientName: 'SA Infrastructure Pvt. Ltd.',
+    contactPerson: 'Corridor & Civil Works Division',
+    sector: 'Infrastructure & Survey',
+    location: 'Regional Civil Corridors',
+    projectTitle: 'Infrastructure Survey & Engineering Works',
+    serviceLine: 'Integrated',
+    deliverableMetric: 'Route Survey, Quantity Audits & Civil Works',
+    status: 'Ongoing',
+    monogram: 'SA',
+    monogramTone: 'slate',
+    details:
+      'Delivered route alignment surveying, topographical contour mapping, quantity estimation, and engineering supervision for infrastructure works.',
   },
   {
     id: 'client-illikkal-group',
@@ -645,20 +734,6 @@ export const CLIENTS: ClientItem[] = [
     status: 'Ongoing',
     details:
       'Delivered complete site layout with Military Road & Beypore Beach frontage, 3-level commercial floor plans, retail shop bay layouts, and construction execution.',
-  },
-  {
-    id: 'client-royal-villa',
-    clientName: 'Muhammed Rafeeq K.',
-    contactPerson: 'Muhammed Rafeeq K. · Villa Owner',
-    sector: 'Residential & Villas',
-    location: 'Feroke, Calicut, Kerala',
-    projectTitle: 'Royal Villa at Feroke',
-    linkedProjectId: 'royal-villa-feroke',
-    serviceLine: 'Integrated',
-    deliverableMetric: '1,934.42 sqft Custom Villa',
-    status: 'Ongoing',
-    details:
-      'Provided municipal road frontage site planning, dual-option upper level CAD drawings, and residential construction supervision featuring cantilevered timber soffits.',
   },
   {
     id: 'client-chungam-developers',
@@ -688,53 +763,11 @@ export const CLIENTS: ClientItem[] = [
     details:
       'Engaged for large-scale Total Station and DGPS road corridor route surveying, DPR feasibility alignment, earthwork quantity calculation, and baseline setting-out.',
   },
-  {
-    id: 'client-idimuzhikkal',
-    clientName: 'Harisankar Menon & Family',
-    contactPerson: 'Harisankar Menon · Homeowner',
-    sector: 'Residential & Villas',
-    location: 'Idimuzhikkal, Malappuram, Kerala',
-    projectTitle: 'Residential Building at Idimuzhikkal',
-    linkedProjectId: 'idimuzhikkal-residence',
-    serviceLine: 'Integrated',
-    deliverableMetric: '2,030.23 sqft Kerala Fusion Home',
-    status: 'Proposed',
-    details:
-      'Conducted angular plot drainage & road setback mapping alongside two-story CAD layouts and residential elevation planning uniting terracotta pitch roofs with modern double-height glazing.',
-  },
-  {
-    id: 'client-kottakkal-noushad',
-    clientName: 'Noushad C.H.',
-    contactPerson: 'Noushad C.H. · Homeowner',
-    sector: 'Residential & Villas',
-    location: 'Kottakkal, Malappuram District, Kerala',
-    projectTitle: 'Residential Project at Kottakkal',
-    linkedProjectId: 'kottakkal-residential',
-    serviceLine: 'Construction',
-    deliverableMetric: 'Structural & Site Execution Supervision',
-    status: 'Ongoing',
-    details:
-      'Full site boundary verification, foundation layout marking, and active civil engineering execution oversight for an ongoing family residence in Kottakkal.',
-  },
-  {
-    id: 'client-ponnani-suhara',
-    clientName: 'Fathima Suhara & Family',
-    contactPerson: 'Basheer K.P. · Client Representative',
-    sector: 'Residential & Villas',
-    location: 'Ponnani, Malappuram District, Kerala',
-    projectTitle: 'Residential Project at Ponnani',
-    linkedProjectId: 'ponnani-residential-archival',
-    serviceLine: 'Construction',
-    deliverableMetric: '2-Level Architectural Layout & Drafting',
-    status: 'Ongoing',
-    details:
-      'Prepared room-by-room structural dimensioning, ground & upper floor spatial layouts, and residential construction planning.',
-  },
 ];
 
 export interface AwardCertificateItem {
   id: string;
-  category: 'certificate' | 'award' | 'testimonial';
+  category: 'certificate' | 'award' | 'testimonial' | 'client';
   referenceCode: string;
   title: string;
   issuer: string;
@@ -745,6 +778,10 @@ export interface AwardCertificateItem {
   domain: string;
   image: string;
   thumbnailWebp?: string;
+  pdfUrl?: string;
+  mediaFit?: 'cover' | 'contain' | 'document';
+  monogram?: string;
+  monogramTone?: 'olive' | 'slate';
   imageAlt: string;
   summary: string;
   quote?: string;
@@ -753,21 +790,187 @@ export interface AwardCertificateItem {
   disclaimer?: string;
 }
 
+export const SCROLL_CLIENTS_AND_AWARDS: AwardCertificateItem[] = [
+  {
+    id: 'award-selmec-2026-pdf',
+    category: 'award',
+    referenceCode: 'CERT-SELMEC-2026',
+    title: 'Selmec Completion Certificate — Govt. ITI Tuneri',
+    issuer: 'Selmec Engineering Construction',
+    issuerNote: 'ISO 9001:2015 Certified EPC Engineering Firm',
+    recipient: 'K S Associates',
+    date: '30 April 2026',
+    location: 'Tuneri, Kozhikode, Kerala',
+    domain: 'Construction of Govt. ITI Building for SC Development at Tuneri, Kerala',
+    image: selmecCertWebp,
+    thumbnailWebp: selmecCertThumbWebp,
+    pdfUrl: SELMEC_CERTIFICATE_PDF,
+    mediaFit: 'document',
+    imageAlt: 'Official scanned completion certificate from Selmec Engineering Construction dated 30 April 2026 certifying K S Associates RCC structural works at Govt. ITI Tuneri',
+    summary:
+      'Official completion certificate signed by the General Manager – Projects at M/s. Selmec Engineering Construction confirming K S Associates’ quality execution and timely completion of RCC foundations, columns, beams, and slabs for the Govt. ITI Building at Tuneri, Kerala.',
+    highlights: [
+      'Project: Construction of Govt. ITI Building for SC Development at Tuneri, Kerala',
+      'Scope: RCC Structural Works — Foundations, Columns, Beams & Slabs',
+      'Signed & Sealed: General Manager – Projects, Selmec Engineering Construction',
+      'Official Document Date: 30 April 2026 (PDF Record Attached)',
+    ],
+    disclaimer:
+      'ISO 9001:2015 certification belongs to the issuing EPC principal contractor, Selmec Engineering Construction.',
+  },
+  {
+    id: 'scroll-client-royal-group',
+    category: 'client',
+    referenceCode: 'CLIENT-01',
+    title: 'Royal Group',
+    issuer: 'Royal Group',
+    issuerNote: 'Client Partner · Construction & Survey',
+    recipient: 'K S Associates',
+    date: 'Active Client',
+    location: 'Feroke, Kozhikode, Kerala',
+    domain: 'Residential Villas & Commercial Engineering Works',
+    image: CLIENT_LOGOS.royalGroup,
+    mediaFit: 'contain',
+    imageAlt: 'Royal Group official company logo',
+    summary:
+      'Engineering construction, site layout planning, architectural CAD drafting, and precision boundary surveying services delivered for Royal Group projects across Kozhikode.',
+    highlights: [
+      'Site Planning & Municipal Access Verification',
+      'Working CAD Floor Plans & 3D Elevations',
+      'Dedicated Civil Construction Supervision',
+    ],
+  },
+  {
+    id: 'scroll-client-pwd-kerala',
+    category: 'client',
+    referenceCode: 'CLIENT-02',
+    title: 'Public Works Department, Govt. of Kerala',
+    issuer: 'Public Works Department (PWD), Govt. of Kerala',
+    issuerNote: 'Public Infrastructure Authority',
+    recipient: 'K S Associates',
+    date: 'Institutional Work',
+    location: 'Kozhikode & Kerala',
+    domain: 'Kerala Government Institutional & Building Infrastructure',
+    image: CLIENT_LOGOS.pwdKerala,
+    mediaFit: 'contain',
+    imageAlt: 'Public Works Department Government of Kerala official emblem and logo',
+    summary:
+      'Public building and structural civil works executed to Government of Kerala PWD engineering specifications, reinforcement standards, and institutional quality norms.',
+    highlights: [
+      'Govt. Institutional Building Structural Compliance',
+      'Approved Working Drawing & Specification Execution',
+      'Documented Concrete & Formwork Quality Control',
+    ],
+  },
+  {
+    id: 'scroll-client-selmec',
+    category: 'client',
+    referenceCode: 'CLIENT-03',
+    title: 'Selmec Engineering Construction',
+    issuer: 'Selmec Engineering Construction',
+    issuerNote: 'ISO 9001:2015 Certified EPC Contractor',
+    recipient: 'K S Associates',
+    date: 'Certified 2026',
+    location: 'Vattakinnar, Kozhikode, Kerala',
+    domain: 'Govt. ITI Building for SC Development, Tuneri (Structural Subcontract)',
+    image: CLIENT_LOGOS.selmec,
+    mediaFit: 'contain',
+    pdfUrl: SELMEC_CERTIFICATE_PDF,
+    imageAlt: 'Selmec Engineering Construction official corporate logo',
+    summary:
+      'Principal EPC partner for the Kerala Government Govt. ITI Building at Tuneri, where K S Associates completed all structural RCC foundations, columns, beams, and suspended slabs.',
+    highlights: [
+      'Complete RCC Structural Execution at Tuneri Govt. ITI',
+      'Full Adherence to Engineering Drawings & Schedules',
+      'Certified by General Manager – Projects (30 April 2026)',
+    ],
+  },
+  {
+    id: 'scroll-client-elitepath',
+    category: 'client',
+    referenceCode: 'CLIENT-04',
+    title: 'Elitepath Infrastructure Pvt. Ltd.',
+    issuer: 'Elitepath Infrastructure Pvt. Ltd.',
+    issuerNote: 'EPC Contractor · Civil & Infrastructure',
+    recipient: 'K S Associates',
+    date: 'Active Client',
+    location: 'Hisar, Haryana & Corridor Works',
+    domain: 'Topographical Land Surveying & Civil Infrastructure Support',
+    image: CLIENT_LOGOS.elitepath,
+    mediaFit: 'contain',
+    imageAlt: 'Elitepath Infrastructure Pvt. Ltd. official emblem and EPC Contractor title mark',
+    summary:
+      'Trusted engineering partner for calibrated Total Station and DGPS surveying, route corridor measurements, quantity estimation, and civil construction execution support.',
+    highlights: [
+      'Total Station & DGPS Control Point Surveying',
+      'Earthwork Cut/Fill Quantities & Route Alignment',
+      'Setting-Out & Structural Field Coordination',
+    ],
+  },
+  {
+    id: 'scroll-client-moontouch',
+    category: 'client',
+    referenceCode: 'CLIENT-05',
+    title: 'Moon Touch Constructions',
+    issuer: 'Moon Touch Constructions',
+    issuerNote: 'ISO 9001:2015 Certified Construction Company',
+    recipient: 'K S Associates',
+    date: 'Active Client',
+    location: 'Calicut & Malappuram, Kerala',
+    domain: 'Commercial & Residential Building Construction',
+    image: CLIENT_LOGOS.moonTouch,
+    mediaFit: 'contain',
+    imageAlt: 'Moon Touch Constructions ISO 9001:2015 certified corporate logo',
+    summary:
+      'Collaborative structural construction, site setting-out, and civil quality engineering delivered alongside Moon Touch Constructions for regional building developments.',
+    highlights: [
+      'RCC Structural Frame & Slab Supervision',
+      'Site Setting-Out & Dimensional Accuracy Checks',
+      'Timely On-Site Civil Coordination',
+    ],
+  },
+  {
+    id: 'scroll-client-sa-infra',
+    category: 'client',
+    referenceCode: 'CLIENT-06',
+    title: 'SA Infrastructure Pvt. Ltd.',
+    issuer: 'SA Infrastructure Pvt. Ltd.',
+    issuerNote: 'Infrastructure & Civil Development Partner',
+    recipient: 'K S Associates',
+    date: 'Active Client',
+    location: 'Kerala & Regional Corridors',
+    domain: 'Infrastructure Route Surveys & Civil Engineering Works',
+    image: surveyingSiteWebp,
+    monogram: 'SA',
+    monogramTone: 'slate',
+    imageAlt: 'SA Infrastructure Pvt. Ltd. corporate partner crest',
+    summary:
+      'Comprehensive digital surveying, DPR feasibility alignments, boundary verification, and technical civil execution support for infrastructure projects by SA Infrastructure Pvt. Ltd.',
+    highlights: [
+      'Road & Route Survey Feasibility Documentation',
+      'Digital Contour & Boundary Mapping',
+      'Integrated Civil Engineering & Survey Support',
+    ],
+  },
+];
+
 export const CERTIFICATES_AND_AWARDS: AwardCertificateItem[] = [
   {
     id: 'cert-selmec-iti-tuneri',
     category: 'certificate',
     referenceCode: 'CERT-SELMEC-2026-01',
-    title: 'Subcontract Structural Completion Certificate',
+    title: 'Selmec Structural Completion Certificate (30 April 2026)',
     issuer: 'Selmec Engineering Construction',
     issuerNote: 'ISO 9001:2015 Certified EPC Engineering Firm',
     recipient: 'K S Associates',
     date: '30 April 2026',
     location: 'Tuneri, Kozhikode, Kerala',
     domain: 'Govt. ITI Building for SC Development',
-    image: constructionRccImg,
-    thumbnailWebp: constructionRccWebp,
-    imageAlt: 'Reinforced cement concrete columns, beam shuttering, and structural construction site execution',
+    image: selmecCertWebp,
+    thumbnailWebp: selmecCertThumbWebp,
+    pdfUrl: SELMEC_CERTIFICATE_PDF,
+    mediaFit: 'document',
+    imageAlt: 'Scanned official completion certificate from Selmec Engineering Construction dated 30 April 2026 certifying K S Associates RCC structural works at Govt. ITI Tuneri',
     summary:
       'Official work completion certificate attesting that K S Associates executed structural RCC works under EPC Contractor Selmec Engineering Construction strictly in accordance with approved engineering drawings, concrete specifications, and project schedules.',
     highlights: [

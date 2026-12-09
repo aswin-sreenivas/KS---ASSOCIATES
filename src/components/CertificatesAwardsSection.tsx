@@ -1,12 +1,13 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * K S Associates – Certificates & Awards Showcase with Detail Inspector
+ * K S Associates – Clients & Awards Showcase with Official Certificate PDF Inspector
  */
 
 import React, { useEffect, useMemo, useRef, useState, useId } from 'react';
 import {
-  CERTIFICATES_AND_AWARDS,
+  SCROLL_CLIENTS_AND_AWARDS,
+  SELMEC_CERTIFICATE_PDF,
   COMPANY_INFO,
   AwardCertificateItem,
 } from '../data/company';
@@ -19,22 +20,21 @@ interface CertificatesAwardsSectionProps {
   bgClass?: string;
 }
 
-type CredentialFilter = 'all' | 'testimonial' | 'certificate' | 'award';
+type ShowcaseFilter = 'all' | 'award' | 'client';
 
 function getCategoryMeta(category: AwardCertificateItem['category']): {
   label: string;
   icon: IconName;
 } {
-  if (category === 'testimonial') return { label: 'Client Testimonial', icon: 'quote' };
-  if (category === 'award') return { label: 'Award', icon: 'award' };
-  return { label: 'Certificate', icon: 'file-check' };
+  if (category === 'client') return { label: 'Client Partner', icon: 'building' };
+  return { label: 'Award & 2026 PDF', icon: 'award' };
 }
 
 export const CertificatesAwardsSection: React.FC<CertificatesAwardsSectionProps> = ({
   onOpenContactModal,
   bgClass = 'ks-section--ivory',
 }) => {
-  const [activeTab, setActiveTab] = useState<CredentialFilter>('all');
+  const [activeTab, setActiveTab] = useState<ShowcaseFilter>('all');
   const [selectedRecord, setSelectedRecord] = useState<AwardCertificateItem | null>(null);
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
   const [isHydrated, setIsHydrated] = useState(false);
@@ -48,25 +48,32 @@ export const CertificatesAwardsSection: React.FC<CertificatesAwardsSectionProps>
 
   useDialogBehavior(Boolean(selectedRecord), () => setSelectedRecord(null), modalRef);
 
-  const certificateCount = useMemo(
-    () => CERTIFICATES_AND_AWARDS.filter((item) => item.category === 'certificate').length,
-    []
-  );
   const awardCount = useMemo(
-    () => CERTIFICATES_AND_AWARDS.filter((item) => item.category === 'award').length,
+    () =>
+      SCROLL_CLIENTS_AND_AWARDS.filter(
+        (item) => item.category === 'award' || item.category === 'certificate'
+      ).length,
     []
   );
-  const testimonialCount = useMemo(
-    () => CERTIFICATES_AND_AWARDS.filter((item) => item.category === 'testimonial').length,
+  const clientCount = useMemo(
+    () => SCROLL_CLIENTS_AND_AWARDS.filter((item) => item.category === 'client').length,
     []
   );
 
   const filteredItems = useMemo(() => {
-    if (activeTab === 'all') return CERTIFICATES_AND_AWARDS;
-    return CERTIFICATES_AND_AWARDS.filter((item) => item.category === activeTab);
+    if (activeTab === 'all') return SCROLL_CLIENTS_AND_AWARDS;
+    if (activeTab === 'award') {
+      return SCROLL_CLIENTS_AND_AWARDS.filter(
+        (item) => item.category === 'award' || item.category === 'certificate'
+      );
+    }
+    return SCROLL_CLIENTS_AND_AWARDS.filter((item) => item.category === 'client');
   }, [activeTab]);
 
   const trackItems = useMemo(() => {
+    if (filteredItems.length === 1) {
+      return [...filteredItems, ...filteredItems, ...filteredItems, ...filteredItems];
+    }
     return filteredItems.length <= 3 ? [...filteredItems, ...filteredItems] : filteredItems;
   }, [filteredItems]);
 
@@ -87,25 +94,24 @@ export const CertificatesAwardsSection: React.FC<CertificatesAwardsSectionProps>
       <div className="corporate-container ks-stack">
         <div className="ks-section-head ks-section-head--lg-row">
           <div className="ks-section-head__copy">
-            <span className="ks-kicker">Credentials, Honors &amp; Client Reviews</span>
+            <span className="ks-kicker">Partnerships &amp; Official Recognition</span>
             <h2 id="certificates-awards-heading" className="ks-heading-lg">
-              Certificates, Awards &amp; Client Testimonials
+              Clients &amp; Awards
             </h2>
             <p className="ks-lead">
-              Verified structural credentials, regional honors, and client testimonials across commercial, residential, and civil surveying projects by {COMPANY_INFO.name}.
+              Trusted public, EPC, infrastructure, and commercial clients alongside our official 2026 Selmec completion certificate for {COMPANY_INFO.name}.
             </p>
           </div>
 
           <div className="ks-marquee-controls">
             <div
               role="group"
-              aria-label="Filter certificates, awards, and client testimonials"
+              aria-label="Filter clients and awards"
               className={`ks-tab-bar ${isWhiteBg ? 'ks-tab-bar--ivory' : ''}`}
             >
               {[
-                { id: 'all' as const, label: 'All Records', count: CERTIFICATES_AND_AWARDS.length },
-                { id: 'testimonial' as const, label: 'Testimonials', count: testimonialCount },
-                { id: 'certificate' as const, label: 'Certificates', count: certificateCount },
+                { id: 'all' as const, label: 'All', count: SCROLL_CLIENTS_AND_AWARDS.length },
+                { id: 'client' as const, label: 'Clients', count: clientCount },
                 { id: 'award' as const, label: 'Awards', count: awardCount },
               ].map((tab) => {
                 const isActive = activeTab === tab.id;
@@ -140,7 +146,7 @@ export const CertificatesAwardsSection: React.FC<CertificatesAwardsSectionProps>
           <div className="ks-feature-banner__copy">
             <p className="ks-feature-banner__meta">
               <Icon name="shield-check" className="ks-icon ks-icon--md ks-icon--gold" />
-              <strong>Featured EPC Certificate</strong>
+              <strong>2026 Award &amp; Certificate PDF</strong>
               <span aria-hidden="true">·</span>
               <span className="font-numeric">30 April 2026</span>
               <span aria-hidden="true">·</span>
@@ -148,29 +154,38 @@ export const CertificatesAwardsSection: React.FC<CertificatesAwardsSectionProps>
             </p>
 
             <h3 className="ks-feature-banner__title">
-              Govt. ITI Building Structural Completion Certificate
+              Selmec Completion Certificate — Govt. ITI Building, Tuneri
             </h3>
 
             <p className="ks-feature-banner__text">
-              Issued by <strong>Selmec Engineering Construction</strong> (ISO 9001:2015 Certified EPC Engineering Firm), certifying K S Associates&apos; subcontract structural execution of RCC foundations, columns, floor beams, and suspended slabs in strict conformance with engineering drawings.
+              Official signed certificate issued by <strong>Selmec Engineering Construction</strong> (ISO 9001:2015 Certified EPC Firm) attesting to K S Associates&apos; RCC structural execution of foundations, columns, beams, and slabs.
             </p>
           </div>
 
-          <div className="ks-feature-banner__cta">
+          <div className="ks-feature-banner__cta flex-wrap gap-3">
             <button
               type="button"
-              onClick={() => setSelectedRecord(CERTIFICATES_AND_AWARDS[0])}
+              onClick={() => setSelectedRecord(SCROLL_CLIENTS_AND_AWARDS[0])}
               className="ks-btn ks-btn--gold"
             >
               Inspect Official Record
               <Icon name="arrow-right" />
             </button>
+            <a
+              href={SELMEC_CERTIFICATE_PDF}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="ks-btn ks-btn--ghost-light"
+            >
+              Open PDF
+              <Icon name="arrow-up-right" />
+            </a>
           </div>
         </article>
 
         <div
           className="marquee-viewport"
-          aria-label="Certificates, awards, and client testimonials showcase"
+          aria-label="Clients and awards showcase"
         >
           <div
             aria-hidden="true"
@@ -196,17 +211,33 @@ export const CertificatesAwardsSection: React.FC<CertificatesAwardsSectionProps>
                   className="ks-marquee-group"
                 >
                   {trackItems.map((item, itemIdx) => {
-                    const isTestimonial = item.category === 'testimonial';
                     const isHiddenFromTab = isDuplicatePass || itemIdx >= filteredItems.length;
                     const meta = getCategoryMeta(item.category);
+                    const isLogo = item.mediaFit === 'contain';
+                    const isDocument = item.mediaFit === 'document';
+                    const hasMonogram = Boolean(item.monogram);
+
                     return (
                       <article
                         key={`${passIndex}-${itemIdx}-${item.id}`}
                         aria-hidden={isHiddenFromTab}
                         className="marquee-card ks-card ks-interactive-card ks-marquee-item"
                       >
-                        <figure className="ks-card__media ks-card__media--bordered">
-                          {failedImages[item.id] ? (
+                        <figure
+                          className={`ks-card__media ks-card__media--bordered ${
+                            isLogo ? 'ks-card__media--logo' : ''
+                          } ${isDocument ? 'ks-card__media--document' : ''}`.trim()}
+                        >
+                          {hasMonogram ? (
+                            <div
+                              className={`ks-monogram-plate ${
+                                item.monogramTone === 'slate' ? 'ks-monogram-plate--slate' : ''
+                              }`}
+                            >
+                              <span className="ks-monogram-plate__badge">{item.monogram}</span>
+                              <span className="ks-monogram-plate__label">{item.title}</span>
+                            </div>
+                          ) : failedImages[item.id] ? (
                             <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center text-white space-y-2">
                               <Icon name={meta.icon} className="ks-icon ks-icon--xl ks-icon--gold" />
                               <span className="text-xs font-medium text-[#DECA8D]">{item.domain}</span>
@@ -223,41 +254,43 @@ export const CertificatesAwardsSection: React.FC<CertificatesAwardsSectionProps>
                                 decoding="async"
                                 referrerPolicy="no-referrer"
                                 onError={() => markImageFailed(item.id)}
-                                className="ks-card__img"
+                                className={
+                                  isLogo
+                                    ? 'ks-card__img--contain'
+                                    : isDocument
+                                      ? 'ks-card__img--document'
+                                      : 'ks-card__img'
+                                }
                               />
                             </picture>
                           )}
 
-                          <figcaption className="ks-caption-scrim">
-                            <span className="ks-caption-label">
-                              <Icon name={meta.icon} className="ks-icon ks-icon--gold" />
-                              {meta.label}
-                            </span>
-                            <span className="font-numeric">{item.date}</span>
-                          </figcaption>
+                          {!isLogo && !hasMonogram && (
+                            <figcaption className="ks-caption-scrim">
+                              <span className="ks-caption-label">
+                                <Icon name={meta.icon} className="ks-icon ks-icon--gold" />
+                                {meta.label}
+                              </span>
+                              <span className="font-numeric">{item.date}</span>
+                            </figcaption>
+                          )}
                         </figure>
 
                         <div className="ks-card__body">
                           <p className="ks-card__meta ks-card__meta--split">
                             <span className="font-semibold text-[#7D6326] truncate">
-                              {isTestimonial ? item.location : item.referenceCode}
+                              {meta.label}
                             </span>
-                            <span className="font-numeric shrink-0">
-                              {isTestimonial ? item.referenceCode : meta.label}
-                            </span>
+                            <span className="font-numeric shrink-0">{item.date}</span>
                           </p>
                           <h3 className="ks-card__title ks-clamp-2">{item.title}</h3>
-                          {isTestimonial && (
-                            <p className="ks-body-copy ks-clamp-3">
-                              &ldquo;{item.quote || item.summary}&rdquo;
-                            </p>
-                          )}
+                          <p className="ks-body-copy ks-clamp-2">{item.summary}</p>
                         </div>
 
                         <div className="ks-card__footer ks-card__footer--white">
                           <div className="min-w-0">
-                            <span className="ks-issuer-name">{item.issuer}</span>
-                            {isTestimonial && item.issuerNote && (
+                            <span className="ks-issuer-name">{item.location}</span>
+                            {item.issuerNote && (
                               <span className="ks-issuer-note">{item.issuerNote}</span>
                             )}
                           </div>
@@ -267,7 +300,7 @@ export const CertificatesAwardsSection: React.FC<CertificatesAwardsSectionProps>
                             onClick={() => setSelectedRecord(item)}
                             className="ks-link-action ks-stretched-trigger"
                           >
-                            {isTestimonial ? 'Read Review' : 'Inspect'}
+                            {item.pdfUrl ? 'Verify PDF' : 'Inspect'}
                             <Icon name="arrow-right" />
                           </button>
                         </div>
@@ -281,7 +314,7 @@ export const CertificatesAwardsSection: React.FC<CertificatesAwardsSectionProps>
         </div>
       </div>
 
-      {/* Accessible Certificate, Award & Client Testimonial Inspection Modal */}
+      {/* Accessible Client & Official Certificate PDF Inspection Modal */}
       {selectedRecord && (
         <div
           onClick={() => setSelectedRecord(null)}
@@ -299,15 +332,13 @@ export const CertificatesAwardsSection: React.FC<CertificatesAwardsSectionProps>
             <div className="flex items-center justify-between px-5 sm:px-6 py-3.5 bg-[#343A24] text-white border-b border-[#C6A65B]/25">
               <div className="flex items-center gap-2.5 text-xs">
                 <Icon
-                  name={selectedRecord.category === 'testimonial' ? 'quote' : selectedRecord.category === 'award' ? 'award' : 'shield-check'}
+                  name={selectedRecord.category === 'client' ? 'building' : 'shield-check'}
                   className="ks-icon ks-icon--md ks-icon--gold"
                 />
                 <span className="font-semibold uppercase tracking-wider text-[#DECA8D]">
-                  {selectedRecord.category === 'testimonial'
-                    ? 'Client Testimonial & Project Record'
-                    : selectedRecord.category === 'award'
-                      ? 'Award & Citation Record'
-                      : 'Official Certificate Record'}
+                  {selectedRecord.category === 'client'
+                    ? 'Client Partnership Record'
+                    : 'Official 2026 Award & Certificate PDF'}
                 </span>
                 <span aria-hidden="true" className="text-white/30">·</span>
                 <span className="font-numeric text-white/85">{selectedRecord.referenceCode}</span>
@@ -326,13 +357,27 @@ export const CertificatesAwardsSection: React.FC<CertificatesAwardsSectionProps>
             <div className="p-5 sm:p-8 space-y-6 max-h-[82vh] overflow-y-auto">
               <div className="bg-white border border-[#292B27]/15 p-6 sm:p-8 rounded-[2px] space-y-6">
                 <div className="border border-[#C6A65B]/50 p-5 sm:p-7 rounded-[2px] space-y-5">
-                  <div className="relative aspect-[16/9] max-h-64 w-full overflow-hidden rounded-[2px] border border-[#292B27]/12 bg-[#242918]">
-                    {failedImages[selectedRecord.id] ? (
+                  <div
+                    className={`relative w-full overflow-hidden rounded-[2px] border border-[#292B27]/12 ${
+                      selectedRecord.mediaFit === 'document'
+                        ? 'aspect-[3/4] max-h-[420px] bg-white p-2'
+                        : selectedRecord.mediaFit === 'contain'
+                          ? 'aspect-[16/9] max-h-56 bg-white p-6'
+                          : 'aspect-[16/9] max-h-60 bg-[#242918]'
+                    }`}
+                  >
+                    {selectedRecord.monogram ? (
+                      <div
+                        className={`ks-monogram-plate ${
+                          selectedRecord.monogramTone === 'slate' ? 'ks-monogram-plate--slate' : ''
+                        }`}
+                      >
+                        <span className="ks-monogram-plate__badge">{selectedRecord.monogram}</span>
+                        <span className="ks-monogram-plate__label">{selectedRecord.title}</span>
+                      </div>
+                    ) : failedImages[selectedRecord.id] ? (
                       <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center text-white space-y-2">
-                        <Icon
-                          name={selectedRecord.category === 'testimonial' ? 'quote' : 'award'}
-                          className="ks-icon ks-icon--xl ks-icon--gold"
-                        />
+                        <Icon name="award" className="ks-icon ks-icon--xl ks-icon--gold" />
                         <span className="text-xs text-[#DECA8D]">{selectedRecord.domain}</span>
                       </div>
                     ) : (
@@ -348,7 +393,11 @@ export const CertificatesAwardsSection: React.FC<CertificatesAwardsSectionProps>
                           decoding="async"
                           referrerPolicy="no-referrer"
                           onError={() => markImageFailed(selectedRecord.id)}
-                          className="ks-card__img"
+                          className={
+                            selectedRecord.mediaFit === 'contain' || selectedRecord.mediaFit === 'document'
+                              ? 'ks-card__img--contain'
+                              : 'ks-card__img'
+                          }
                         />
                       </picture>
                     )}
@@ -357,19 +406,17 @@ export const CertificatesAwardsSection: React.FC<CertificatesAwardsSectionProps>
                   <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 border-b border-[#292B27]/10 pb-5">
                     <div className="space-y-1.5">
                       <div className="ks-kicker">
-                        {selectedRecord.category === 'testimonial'
-                          ? `${selectedRecord.clientRole || 'Client'} Review · Verified Project`
-                          : selectedRecord.category === 'award'
-                            ? 'Recognition & Engineering Award'
-                            : 'Certificate & Registration Record'}
+                        {selectedRecord.category === 'client'
+                          ? 'Verified Client & Project Scope'
+                          : 'Official Subcontract Completion Certificate'}
                       </div>
                       <h2 id={modalTitleId} className="text-2xl sm:text-3xl font-heading font-semibold text-[#343A24] leading-tight">
                         {selectedRecord.title}
                       </h2>
                       <p className="text-xs sm:text-sm text-[#4A4D46]">
-                        {selectedRecord.category === 'testimonial' ? (
+                        {selectedRecord.category === 'client' ? (
                           <>
-                            Endorsed by <strong className="text-[#292B27]">{selectedRecord.issuer}</strong>
+                            Engineering Services by <strong className="text-[#292B27]">{COMPANY_INFO.name}</strong>
                           </>
                         ) : (
                           <>
@@ -379,31 +426,25 @@ export const CertificatesAwardsSection: React.FC<CertificatesAwardsSectionProps>
                       </p>
                     </div>
 
-                    <svg width="68" height="68" viewBox="0 0 68 68" aria-hidden="true" className="shrink-0">
-                      <circle cx="34" cy="34" r="31" fill="#343A24" stroke="#C6A65B" strokeWidth="2" />
-                      <circle cx="34" cy="34" r="24" fill="none" stroke="#C6A65B" strokeWidth="0.9" strokeDasharray="3 2" />
-                      <path d="M34 15L38.5 29.5L53 34L38.5 38.5L34 53L29.5 38.5L15 34L29.5 29.5Z" fill="#C6A65B" opacity="0.25" />
-                      <text x="34" y="38" textAnchor="middle" fill="#DECA8D" fontSize="13" fontWeight="700" fontFamily="Georgia, serif">KS</text>
-                    </svg>
+                    {selectedRecord.pdfUrl && (
+                      <div className="flex flex-wrap gap-2 shrink-0">
+                        <a
+                          href={selectedRecord.pdfUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="ks-btn ks-btn--gold"
+                        >
+                          Open Official PDF
+                          <Icon name="arrow-up-right" />
+                        </a>
+                      </div>
+                    )}
                   </div>
-
-                  {selectedRecord.category === 'testimonial' && selectedRecord.quote && (
-                    <blockquote className="p-4 sm:p-5 bg-[#F5F4EF] rounded-[2px] border border-[#292B27]/12 space-y-2">
-                      <Icon name="quote" className="ks-icon ks-icon--lg ks-icon--accent" />
-                      <p className="text-sm sm:text-base text-[#292B27] leading-relaxed font-medium">
-                        &ldquo;{selectedRecord.quote}&rdquo;
-                      </p>
-                      <footer className="text-xs text-[#595B53] pt-1">
-                        &mdash; <strong className="text-[#343A24]">{selectedRecord.issuer}</strong>
-                        {selectedRecord.issuerNote && ` · ${selectedRecord.issuerNote}`}
-                      </footer>
-                    </blockquote>
-                  )}
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
                     <div>
                       <span className="text-[#5E6057] block">
-                        {selectedRecord.category === 'testimonial' ? 'Client / Signatory' : 'Issuing Authority'}
+                        {selectedRecord.category === 'client' ? 'Client Organization' : 'Issuing Authority'}
                       </span>
                       <strong className="text-[#292B27] text-sm block mt-0.5">{selectedRecord.issuer}</strong>
                       {selectedRecord.issuerNote && (
@@ -411,7 +452,7 @@ export const CertificatesAwardsSection: React.FC<CertificatesAwardsSectionProps>
                       )}
                     </div>
                     <div>
-                      <span className="text-[#5E6057] block">Date / Period</span>
+                      <span className="text-[#5E6057] block">Date / Status</span>
                       <strong className="font-numeric text-[#292B27] text-sm inline-flex items-center gap-1.5 mt-0.5">
                         <Icon name="calendar" className="ks-icon ks-icon--gold" />
                         {selectedRecord.date}
@@ -428,16 +469,14 @@ export const CertificatesAwardsSection: React.FC<CertificatesAwardsSectionProps>
 
                   <div className="space-y-3 pt-2 border-t border-[#292B27]/10">
                     <div className="text-xs font-semibold text-[#343A24]">
-                      Scope / Project: {selectedRecord.domain}
+                      Scope / Engagement: {selectedRecord.domain}
                     </div>
                     <p className="ks-body-copy">{selectedRecord.summary}</p>
                   </div>
 
                   <div className="space-y-2">
                     <div className="text-xs font-semibold uppercase tracking-wider text-[#343A24]">
-                      {selectedRecord.category === 'testimonial'
-                        ? 'Delivered Project Outcomes'
-                        : 'Key Certified Scope & Highlights'}
+                      Key Certified Scope &amp; Deliverables
                     </div>
                     <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs text-[#292B27]">
                       {selectedRecord.highlights.map((point, idx) => (
@@ -464,7 +503,16 @@ export const CertificatesAwardsSection: React.FC<CertificatesAwardsSectionProps>
                 <span className="text-xs text-[#595B53]">
                   Project records and client verification contacts are available on request at our Feroke office.
                 </span>
-                <div className="flex items-center gap-3 shrink-0">
+                <div className="flex flex-wrap items-center gap-3 shrink-0">
+                  {selectedRecord.pdfUrl && (
+                    <a
+                      href={selectedRecord.pdfUrl}
+                      download="Selmec_Completion_Certificate_2026.pdf"
+                      className="ks-btn ks-btn--subtle"
+                    >
+                      Download PDF
+                    </a>
+                  )}
                   {onOpenContactModal && (
                     <button
                       type="button"
@@ -474,9 +522,7 @@ export const CertificatesAwardsSection: React.FC<CertificatesAwardsSectionProps>
                       }}
                       className="ks-btn ks-btn--olive"
                     >
-                      {selectedRecord.category === 'testimonial'
-                        ? 'Discuss Similar Project'
-                        : 'Request Verification Copy'}
+                      Enquire Project
                     </button>
                   )}
                   <button

@@ -44,6 +44,14 @@ async function renderRouteHtml(route: AppRoute): Promise<string> {
     routeElement = (
       <Projects onOpenProjectModal={noop} onOpenContactModal={noop} onNavigate={noop} />
     );
+  } else if (route === 'awards') {
+    const { Awards } = await import('./pages/Awards');
+    routeElement = <Awards onNavigate={noop} onOpenContactModal={noop} />;
+  } else if (route === 'gallery') {
+    const { Gallery } = await import('./pages/Gallery');
+    routeElement = (
+      <Gallery onNavigate={noop} onOpenProjectModal={noop} onOpenContactModal={noop} />
+    );
   } else if (route === 'contact') {
     const { Contact } = await import('./pages/Contact');
     routeElement = <Contact />;

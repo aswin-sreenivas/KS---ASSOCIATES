@@ -56,6 +56,24 @@ export const PAGE_SEO: Record<AppRoute, PageSeoConfig> = {
     breadcrumbName: 'Projects',
     type: 'website',
   },
+  awards: {
+    title: 'Awards, Certificates & Reviews | K S Associates Feroke',
+    description:
+      'Verified subcontract structural completion certificates, engineering awards, GST registration, and client testimonials for K S Associates in Kozhikode, Kerala.',
+    image: '/og-construction.jpg',
+    imageAlt: 'K S Associates – Awards, Subcontract Certificates & Client Reviews',
+    breadcrumbName: 'Awards',
+    type: 'website',
+  },
+  gallery: {
+    title: 'Project & Field Survey Gallery | K S Associates Calicut',
+    description:
+      'Browse 3D exterior elevations, CAD working floor plans, site layouts, RCC construction works, and Total Station land survey visuals by K S Associates.',
+    image: '/og-projects.jpg',
+    imageAlt: 'K S Associates – Architecture, CAD Plans & Field Survey Gallery',
+    breadcrumbName: 'Gallery',
+    type: 'website',
+  },
   contact: {
     title: 'Contact K S Associates | Feroke, Calicut (+91 99473 33150)',
     description:

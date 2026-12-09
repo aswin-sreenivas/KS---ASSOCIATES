@@ -69,6 +69,8 @@ const TARGET_ROUTES = [
   { name: 'about', path: '/about/' },
   { name: 'services', path: '/services/' },
   { name: 'projects', path: '/projects/' },
+  { name: 'awards', path: '/awards/' },
+  { name: 'gallery', path: '/gallery/' },
   { name: 'contact', path: '/contact/' },
 ];
 

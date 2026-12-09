@@ -4,7 +4,7 @@
  * K S Associates – Shared Application Route & Service Types
  */
 
-export type PageRoute = 'home' | 'about' | 'services' | 'projects' | 'contact';
+export type PageRoute = 'home' | 'about' | 'services' | 'projects' | 'awards' | 'gallery' | 'contact';
 export type AppRoute = PageRoute | 'not-found';
 
 export type ServiceCategory = 'Construction' | 'Survey';
@@ -15,6 +15,8 @@ export const VALID_PAGE_ROUTES: readonly PageRoute[] = [
   'about',
   'services',
   'projects',
+  'awards',
+  'gallery',
   'contact',
 ] as const;
 
@@ -23,6 +25,8 @@ export const ROUTE_PATHS: Record<PageRoute, string> = {
   about: '/about/',
   services: '/services/',
   projects: '/projects/',
+  awards: '/awards/',
+  gallery: '/gallery/',
   contact: '/contact/',
 };
 

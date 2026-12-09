@@ -72,6 +72,8 @@ function buildSitemapXmlContent(routes, siteOrigin, lastModDate) {
     about: { path: '/about/', changefreq: 'monthly', priority: '0.8' },
     services: { path: '/services/', changefreq: 'weekly', priority: '0.9' },
     projects: { path: '/projects/', changefreq: 'weekly', priority: '0.9' },
+    awards: { path: '/awards/', changefreq: 'monthly', priority: '0.8' },
+    gallery: { path: '/gallery/', changefreq: 'weekly', priority: '0.8' },
     contact: { path: '/contact/', changefreq: 'monthly', priority: '0.8' },
   };
 
@@ -132,6 +134,8 @@ async function main() {
     about: path.join(distDir, 'about', 'index.html'),
     services: path.join(distDir, 'services', 'index.html'),
     projects: path.join(distDir, 'projects', 'index.html'),
+    awards: path.join(distDir, 'awards', 'index.html'),
+    gallery: path.join(distDir, 'gallery', 'index.html'),
     contact: path.join(distDir, 'contact', 'index.html'),
     'not-found': path.join(distDir, '404.html'),
   };
@@ -171,6 +175,12 @@ async function main() {
       if (heroWebpMatch) {
         const heroPreloadTag = `    <link rel="preload" as="image" type="image/webp" href="${escapeHtmlAttr(heroWebpMatch[1])}" fetchpriority="high" />\n`;
         pageHtml = pageHtml.replace('</head>', () => `${heroPreloadTag}  </head>`);
+      }
+    } else if (route === 'projects' || route === 'gallery' || route === 'awards') {
+      const firstCardWebpMatch = rendered.appHtml.match(/srcSet="(\/assets\/[^"]+\.webp)"/i);
+      if (firstCardWebpMatch) {
+        const cardPreloadTag = `    <link rel="preload" as="image" type="image/webp" href="${escapeHtmlAttr(firstCardWebpMatch[1])}" fetchpriority="high" />\n`;
+        pageHtml = pageHtml.replace('</head>', () => `${cardPreloadTag}  </head>`);
       }
     }
 

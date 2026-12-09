@@ -237,6 +237,32 @@ export const ClientsSection: React.FC<ClientsSectionProps> = ({
                             <span className="ks-card__note">{client.status}</span>
                           </div>
 
+                          {(client.logo || client.monogram) && (
+                            <div className="h-14 w-full bg-white border border-[#292B27]/10 rounded-[2px] px-3 py-2 flex items-center justify-between gap-3">
+                              {client.logo ? (
+                                <img
+                                  src={client.logo}
+                                  alt={`${client.clientName} logo`}
+                                  loading="lazy"
+                                  decoding="async"
+                                  className="max-h-10 max-w-[160px] w-auto object-contain"
+                                />
+                              ) : (
+                                <div className="flex items-center gap-2.5">
+                                  <span className="w-9 h-9 rounded-[2px] bg-[#343A24] text-[#C6A65B] font-fancy text-sm font-bold flex items-center justify-center border border-[#C6A65B]/40">
+                                    {client.monogram}
+                                  </span>
+                                  <span className="text-[11px] font-semibold uppercase tracking-wider text-[#343A24]">
+                                    Verified Client
+                                  </span>
+                                </div>
+                              )}
+                              <span className="text-[11px] font-medium text-[#7D6326] shrink-0">
+                                {client.serviceLine}
+                              </span>
+                            </div>
+                          )}
+
                           <h3 className="ks-card__title ks-clamp-2">{client.clientName}</h3>
 
                           <p className="ks-card__meta">

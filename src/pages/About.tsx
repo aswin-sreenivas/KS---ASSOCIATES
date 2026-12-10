@@ -13,9 +13,12 @@ import constructionRccImg from '@/src/assets/images/ks_construction_rcc_17936215
 import surveyingSiteImg from '@/src/assets/images/ks_surveying_site_1793621570744.jpg';
 import cadDrawingImg from '@/src/assets/pdf_extracts/royalvilla_floorplan.webp';
 import heroImg1Webp from '@/src/assets/optimized/ks_hero_render.webp';
+import heroImg1MobileWebp from '@/src/assets/optimized/ks_hero_render_mobile.webp';
 import constructionRccWebp from '@/src/assets/optimized/ks_construction_rcc.webp';
 import surveyingSiteWebp from '@/src/assets/optimized/ks_surveying_site.webp';
 import cadDrawingWebp from '@/src/assets/optimized/royalvilla_floorplan.webp';
+import shajahanPortraitWebp from '@/src/assets/optimized/shajahan_portrait.webp';
+import farhadPortraitWebp from '@/src/assets/optimized/farhad_portrait.webp';
 import { Icon } from '../components/Icon';
 
 interface AboutProps {
@@ -49,16 +52,19 @@ export const About: React.FC<AboutProps> = ({
         <section aria-label="Leadership Team" className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
           <article aria-labelledby="director-heading" className="ks-leader-card h-full">
             <figure className="ks-leader-portrait sm:w-32">
-              <img
-                src="/assets/aistudio/Shajahan_P_428b0c92.jpeg"
-                alt="Shajahan P, Managing Director at K S Associates in Feroke"
-                width={960}
-                height={1280}
-                loading="eager"
-                decoding="async"
-                referrerPolicy="no-referrer"
-                className="object-[50%_28%] scale-[2.05] origin-[50%_34%]"
-              />
+              <picture className="block w-full h-full">
+                <source srcSet={shajahanPortraitWebp} type="image/webp" />
+                <img
+                  src="/assets/aistudio/Shajahan_P_428b0c92.jpeg"
+                  alt="Shajahan P, Managing Director at K S Associates in Feroke"
+                  width={960}
+                  height={1280}
+                  loading="eager"
+                  decoding="async"
+                  referrerPolicy="no-referrer"
+                  className="object-[50%_28%] scale-[2.05] origin-[50%_34%]"
+                />
+              </picture>
             </figure>
 
             <div className="ks-leader__body">
@@ -83,16 +89,19 @@ export const About: React.FC<AboutProps> = ({
 
           <article aria-labelledby="manager-heading" className="ks-leader-card h-full">
             <figure className="ks-leader-portrait sm:w-32">
-              <img
-                src="/assets/aistudio/WhatsApp_Image_2026-12-02_at_7.24.56_PM__1__b0ee4726.jpeg"
-                alt="Farhad P, General Manager at K S Associates in Feroke"
-                width={3024}
-                height={4032}
-                loading="eager"
-                decoding="async"
-                referrerPolicy="no-referrer"
-                className="object-[50%_22%] scale-[1.45] origin-[50%_26%]"
-              />
+              <picture className="block w-full h-full">
+                <source srcSet={farhadPortraitWebp} type="image/webp" />
+                <img
+                  src="/assets/aistudio/WhatsApp_Image_2026-12-02_at_7.24.56_PM__1__b0ee4726.jpeg"
+                  alt="Farhad P, General Manager at K S Associates in Feroke"
+                  width={3024}
+                  height={4032}
+                  loading="eager"
+                  decoding="async"
+                  referrerPolicy="no-referrer"
+                  className="object-[50%_22%] scale-[1.45] origin-[50%_26%]"
+                />
+              </picture>
             </figure>
 
             <div className="ks-leader__body">
@@ -182,14 +191,17 @@ export const About: React.FC<AboutProps> = ({
           <div className="lg:col-span-5">
             <div className="relative rounded-[2px] overflow-hidden border border-[#292B27]/12 shadow-sm aspect-[4/3]">
               <picture className="block w-full h-full">
-                <source srcSet={heroImg1Webp} type="image/webp" />
+                <source
+                  srcSet={`${heroImg1MobileWebp} 800w, ${heroImg1Webp} 1280w`}
+                  sizes="(max-width: 1024px) 100vw, 540px"
+                  type="image/webp"
+                />
                 <img
                   src={heroImg1}
                   alt="K S Associates residential elevation and architectural design in Feroke, Calicut"
                   width={1280}
                   height={714}
-                  loading="eager"
-                  fetchPriority="high"
+                  loading="lazy"
                   decoding="async"
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-cover"

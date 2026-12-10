@@ -4,7 +4,7 @@
  * K S Associates – Client Roster & Project Partnerships Showcase
  */
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CLIENTS, ClientItem, ProjectItem } from '../data/company';
 import { ServiceCategory } from '../types/app';
 import { Icon } from './Icon';
@@ -46,10 +46,27 @@ export const ClientsSection: React.FC<ClientsSectionProps> = ({
   const [imageFailed, setImageFailed] = useState(false);
   const [isHydrated, setIsHydrated] = useState(false);
   const [isMarqueePaused, setIsMarqueePaused] = useState(false);
+  const sectionRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    setIsHydrated(true);
-  }, []);
+    if (isHydrated) return;
+    const target = sectionRef.current;
+    if (!target || typeof IntersectionObserver === 'undefined') {
+      setIsHydrated(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setIsHydrated(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '240px' }
+    );
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [isHydrated]);
 
   const filteredClients = useMemo(() => {
     if (activeSector === 'all') return CLIENTS;
@@ -76,6 +93,7 @@ export const ClientsSection: React.FC<ClientsSectionProps> = ({
 
   return (
     <section
+      ref={sectionRef}
       id="clients-section"
       aria-labelledby="clients-heading"
       className={`ks-section ${isWhiteSection ? 'ks-section--white' : 'ks-section--ivory'}`}
@@ -242,13 +260,20 @@ export const ClientsSection: React.FC<ClientsSectionProps> = ({
                           {(client.logo || client.monogram) && (
                             <div className="h-14 w-full bg-white border border-[#292B27]/10 rounded-[2px] px-3 py-2 flex items-center justify-between gap-3">
                               {client.logo ? (
-                                <img
-                                  src={client.logo}
-                                  alt={`${client.clientName} logo`}
-                                  loading="lazy"
-                                  decoding="async"
-                                  className="max-h-10 max-w-[160px] w-auto object-contain"
-                                />
+                                <picture className="flex items-center">
+                                  {client.logoWebp && (
+                                    <source srcSet={client.logoWebp} type="image/webp" />
+                                  )}
+                                  <img
+                                    src={client.logo}
+                                    alt={`${client.clientName} logo`}
+                                    width={160}
+                                    height={40}
+                                    loading={isHydrated ? 'eager' : 'lazy'}
+                                    decoding="async"
+                                    className="max-h-10 max-w-[160px] w-auto object-contain"
+                                  />
+                                </picture>
                               ) : (
                                 <div className="flex items-center gap-2.5">
                                   <span className="w-9 h-9 rounded-[2px] bg-[#343A24] text-[#C6A65B] font-fancy text-sm font-bold flex items-center justify-center border border-[#C6A65B]/40">

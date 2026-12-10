@@ -5,9 +5,14 @@
  */
 
 import type { ComponentType } from 'react';
-import { AppRoute, PageRoute } from '../types/app';
+import { AppRoute, PageRoute, ServiceCategory } from '../types/app';
 import { ProjectItem } from '../data/company';
-import { ServiceCategory } from '../types/app';
+
+export interface HomeModuleProps {
+  onNavigate: (page: PageRoute, hashSection?: string) => void;
+  onOpenProjectModal: (project: ProjectItem) => void;
+  onOpenContactModal: (service?: ServiceCategory) => void;
+}
 
 export interface AboutModuleProps {
   onNavigate: (page: PageRoute, hashSection?: string) => void;
@@ -45,9 +50,10 @@ export interface NotFoundModuleProps {
   onNavigate?: (page: PageRoute) => void;
 }
 
-type LazyRouteKey = Exclude<AppRoute, 'home'>;
+type RegistryRouteKey = AppRoute;
 
 const loadedComponents: Partial<{
+  home: ComponentType<HomeModuleProps>;
   about: ComponentType<AboutModuleProps>;
   services: ComponentType<ServicesModuleProps>;
   projects: ComponentType<ProjectsModuleProps>;
@@ -58,9 +64,10 @@ const loadedComponents: Partial<{
   'not-found': ComponentType<NotFoundModuleProps>;
 }> = {};
 
-const pendingLoads = new Map<LazyRouteKey, Promise<boolean>>();
+const pendingLoads = new Map<RegistryRouteKey, Promise<boolean>>();
 
-const ROUTE_PAGE_FILE: Record<LazyRouteKey, string> = {
+const ROUTE_PAGE_FILE: Record<RegistryRouteKey, string> = {
+  home: 'Home',
   about: 'About',
   services: 'Services',
   projects: 'Projects',
@@ -71,7 +78,8 @@ const ROUTE_PAGE_FILE: Record<LazyRouteKey, string> = {
   'not-found': 'NotFound',
 };
 
-const ROUTE_EXPORT_NAME: Record<LazyRouteKey, string> = {
+const ROUTE_EXPORT_NAME: Record<RegistryRouteKey, string> = {
+  home: 'Home',
   about: 'About',
   services: 'Services',
   projects: 'Projects',
@@ -82,11 +90,16 @@ const ROUTE_EXPORT_NAME: Record<LazyRouteKey, string> = {
   'not-found': 'NotFound',
 };
 
-export function getLoadedPageComponent<K extends LazyRouteKey>(route: K) {
+export function getLoadedPageComponent<K extends RegistryRouteKey>(route: K) {
   return loadedComponents[route];
 }
 
-function loadRouteStatic(route: LazyRouteKey): Promise<void> {
+function loadRouteStatic(route: RegistryRouteKey): Promise<void> {
+  if (route === 'home') {
+    return import('../pages/Home').then((m) => {
+      loadedComponents.home = m.Home;
+    });
+  }
   if (route === 'about') {
     return import('../pages/About').then((m) => {
       loadedComponents.about = m.About;
@@ -127,7 +140,7 @@ function loadRouteStatic(route: LazyRouteKey): Promise<void> {
   });
 }
 
-async function retryDevModuleImport(route: LazyRouteKey): Promise<boolean> {
+async function retryDevModuleImport(route: RegistryRouteKey): Promise<boolean> {
   if (!import.meta.env.DEV || typeof window === 'undefined') {
     return false;
   }
@@ -149,9 +162,6 @@ async function retryDevModuleImport(route: LazyRouteKey): Promise<boolean> {
 }
 
 export function preloadPageComponent(route: AppRoute): Promise<boolean> {
-  if (route === 'home') {
-    return Promise.resolve(true);
-  }
   if (loadedComponents[route]) {
     return Promise.resolve(true);
   }

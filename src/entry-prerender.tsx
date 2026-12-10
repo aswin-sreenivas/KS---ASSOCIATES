@@ -74,8 +74,7 @@ async function renderRouteHtml(route: AppRoute): Promise<string> {
           </a>
           <Navbar currentPage={route} onNavigate={noop} onOpenContactModal={noop} />
           <main id="main-content" tabIndex={-1} className="ks-main">
-            {route === 'home' && routeElement}
-            {route !== 'home' && routeElement}
+            {routeElement}
           </main>
           <Footer onNavigate={noop} />
           <WhatsAppButton />

@@ -170,17 +170,31 @@ async function main() {
       () => `<script id="structured-data-jsonld" type="application/ld+json">\n    ${safeJsonLd}\n    </script>`
     );
 
+    let routePreloadTag = '';
     if (route === 'home') {
-      const heroWebpMatch = rendered.appHtml.match(/srcSet="(\/assets\/ks_hero_render[^"]+\.webp)"/i);
-      if (heroWebpMatch) {
-        const heroPreloadTag = `    <link rel="preload" as="image" type="image/webp" href="${escapeHtmlAttr(heroWebpMatch[1])}" fetchpriority="high" />\n`;
-        pageHtml = pageHtml.replace('</head>', () => `${heroPreloadTag}  </head>`);
+      const heroSourceMatch = rendered.appHtml.match(/<source[^>]*srcSet="([^"]*ks_hero_render[^"]+)"[^>]*>/i);
+      if (heroSourceMatch) {
+        const srcSetValue = heroSourceMatch[1];
+        const sizesMatch = heroSourceMatch[0].match(/sizes="([^"]+)"/i);
+        const firstUrl = srcSetValue.split(',')[0].trim().split(/\s+/)[0];
+        routePreloadTag = sizesMatch
+          ? `    <link rel="preload" as="image" type="image/webp" href="${escapeHtmlAttr(firstUrl)}" imagesrcset="${escapeHtmlAttr(srcSetValue)}" imagesizes="${escapeHtmlAttr(sizesMatch[1])}" fetchpriority="high" />\n`
+          : `    <link rel="preload" as="image" type="image/webp" href="${escapeHtmlAttr(firstUrl)}" fetchpriority="high" />\n`;
       }
     } else if (route === 'projects' || route === 'gallery' || route === 'awards') {
-      const firstCardWebpMatch = rendered.appHtml.match(/srcSet="(\/assets\/[^"]+\.webp)"/i);
+      const mainStart = rendered.appHtml.indexOf('<main');
+      const mainHtml = mainStart >= 0 ? rendered.appHtml.slice(mainStart) : rendered.appHtml;
+      const firstCardWebpMatch = mainHtml.match(/srcSet="(\/assets\/[^"]+\.webp)"/i);
       if (firstCardWebpMatch) {
-        const cardPreloadTag = `    <link rel="preload" as="image" type="image/webp" href="${escapeHtmlAttr(firstCardWebpMatch[1])}" fetchpriority="high" />\n`;
-        pageHtml = pageHtml.replace('</head>', () => `${cardPreloadTag}  </head>`);
+        routePreloadTag = `    <link rel="preload" as="image" type="image/webp" href="${escapeHtmlAttr(firstCardWebpMatch[1])}" fetchpriority="high" />\n`;
+      }
+    }
+
+    if (routePreloadTag) {
+      if (pageHtml.includes('<script type="module"')) {
+        pageHtml = pageHtml.replace('<script type="module"', () => `${routePreloadTag}    <script type="module"`);
+      } else {
+        pageHtml = pageHtml.replace('</head>', () => `${routePreloadTag}  </head>`);
       }
     }
 
@@ -193,12 +207,16 @@ async function main() {
     );
 
     // Verify every local asset referenced in prerendered HTML exists inside dist/
-    const assetMatches = pageHtml.match(/(?:href|src|srcSet)="(\/assets\/[^"]+)"/g) || [];
+    const assetMatches = pageHtml.match(/(?:href|src|srcSet|imagesrcset)="([^"]+)"/g) || [];
     for (const attrMatch of assetMatches) {
-      const relPath = attrMatch.replace(/^(?:href|src|srcSet)="|"/g, '');
-      const absAssetPath = path.join(distDir, relPath.slice(1));
-      if (!fs.existsSync(absAssetPath)) {
-        throw new Error(`Prerendered asset missing from dist/: ${relPath} (route: ${route})`);
+      const rawValue = attrMatch.replace(/^(?:href|src|srcSet|imagesrcset)="|"/gi, '');
+      const candidates = rawValue.split(',').map((part) => part.trim().split(/\s+/)[0]);
+      for (const relPath of candidates) {
+        if (!relPath.startsWith('/assets/')) continue;
+        const absAssetPath = path.join(distDir, relPath.slice(1));
+        if (!fs.existsSync(absAssetPath)) {
+          throw new Error(`Prerendered asset missing from dist/: ${relPath} (route: ${route})`);
+        }
       }
     }
 

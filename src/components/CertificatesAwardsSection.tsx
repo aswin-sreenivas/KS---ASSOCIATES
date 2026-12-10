@@ -40,11 +40,28 @@ export const CertificatesAwardsSection: React.FC<CertificatesAwardsSectionProps>
   const [isHydrated, setIsHydrated] = useState(false);
   const [isMarqueePaused, setIsMarqueePaused] = useState(false);
   const modalRef = useRef<HTMLDivElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
   const modalTitleId = useId();
 
   useEffect(() => {
-    setIsHydrated(true);
-  }, []);
+    if (isHydrated) return;
+    const target = sectionRef.current;
+    if (!target || typeof IntersectionObserver === 'undefined') {
+      setIsHydrated(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setIsHydrated(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '240px' }
+    );
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [isHydrated]);
 
   useDialogBehavior(Boolean(selectedRecord), () => setSelectedRecord(null), modalRef);
 
@@ -87,6 +104,7 @@ export const CertificatesAwardsSection: React.FC<CertificatesAwardsSectionProps>
 
   return (
     <section
+      ref={sectionRef}
       id="certificates-awards-section"
       aria-labelledby="certificates-awards-heading"
       className={resolvedSectionClass}
@@ -230,7 +248,7 @@ export const CertificatesAwardsSection: React.FC<CertificatesAwardsSectionProps>
                                 alt={item.imageAlt}
                                 width={880}
                                 height={550}
-                                loading="lazy"
+                                loading={isHydrated ? 'eager' : 'lazy'}
                                 decoding="async"
                                 referrerPolicy="no-referrer"
                                 onError={() => markImageFailed(item.id)}

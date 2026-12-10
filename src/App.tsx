@@ -9,7 +9,6 @@ import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { WhatsAppButton } from './components/WhatsAppButton';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { Home } from './pages/Home';
 import { PROJECTS, ProjectItem } from './data/company';
 import {
   AppRoute,
@@ -50,6 +49,7 @@ function lazyWithRecovery<T extends React.ComponentType<any>>(
   );
 }
 
+const Home = lazyWithRecovery(() => import('./pages/Home').then((m) => ({ default: m.Home })));
 const About = lazyWithRecovery(() => import('./pages/About').then((m) => ({ default: m.About })));
 const Services = lazyWithRecovery(() =>
   import('./pages/Services').then((m) => ({ default: m.Services }))
@@ -115,7 +115,7 @@ function AppContent() {
   const [contactDefaultService, setContactDefaultService] = useState<ServiceCategory | ''>('');
   const [showBackToTop, setShowBackToTop] = useState(false);
 
-  // Resolve deep-linked custom CMS project URLs after Firestore sync
+  // Resolve deep-linked custom CMS project URLs after CMS sync
   useEffect(() => {
     if (typeof window === 'undefined' || selectedProject) return;
     const projectSlug = parseProjectIdFromPathname(window.location.pathname);
@@ -145,7 +145,7 @@ function AppContent() {
 
     const syncRoute = () => {
       const next = resolveInitialLocation(projects);
-      if (next.route !== 'home' && !getLoadedPageComponent(next.route)) {
+      if (!getLoadedPageComponent(next.route)) {
         void preloadPageComponent(next.route).then((loaded) => {
           if (loaded) {
             applyRouteState(next);
@@ -224,7 +224,7 @@ function AppContent() {
       }
     };
 
-    if (page !== 'home' && !getLoadedPageComponent(page)) {
+    if (!getLoadedPageComponent(page)) {
       void preloadPageComponent(page).then((loaded) => {
         if (loaded) {
           commitNavigation();
@@ -342,15 +342,8 @@ function AppContent() {
         />
 
         <main id="main-content" tabIndex={-1} className="ks-main">
-          {currentPage === 'home' && (
-            <Home
-              onNavigate={handleNavigate}
-              onOpenProjectModal={setSelectedProject}
-              onOpenContactModal={handleOpenContactModal}
-            />
-          )}
-
-          {currentPage !== 'home' && (() => {
+          {(() => {
+            const PreloadedHome = getLoadedPageComponent('home');
             const PreloadedAbout = getLoadedPageComponent('about');
             const PreloadedServices = getLoadedPageComponent('services');
             const PreloadedProjects = getLoadedPageComponent('projects');
@@ -360,6 +353,15 @@ function AppContent() {
             const PreloadedAdmin = getLoadedPageComponent('admin');
             const PreloadedNotFound = getLoadedPageComponent('not-found');
 
+            if (currentPage === 'home' && PreloadedHome) {
+              return (
+                <PreloadedHome
+                  onNavigate={handleNavigate}
+                  onOpenProjectModal={setSelectedProject}
+                  onOpenContactModal={handleOpenContactModal}
+                />
+              );
+            }
             if (currentPage === 'about' && PreloadedAbout) {
               return (
                 <PreloadedAbout
@@ -421,6 +423,13 @@ function AppContent() {
                   </div>
                 }
               >
+                {currentPage === 'home' && (
+                  <Home
+                    onNavigate={handleNavigate}
+                    onOpenProjectModal={setSelectedProject}
+                    onOpenContactModal={handleOpenContactModal}
+                  />
+                )}
                 {currentPage === 'about' && (
                   <About
                     onNavigate={handleNavigate}

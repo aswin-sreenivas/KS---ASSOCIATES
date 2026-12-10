@@ -204,7 +204,7 @@ export const Projects: React.FC<ProjectsProps> = ({
                           alt={`${project.title} in ${project.location} — ${project.projectType} exterior elevation`}
                           width={880}
                           height={535}
-                          loading={index < 3 ? 'eager' : 'lazy'}
+                          loading={index === 0 ? 'eager' : 'lazy'}
                           fetchPriority={index === 0 ? 'high' : undefined}
                           decoding="async"
                           referrerPolicy="no-referrer"

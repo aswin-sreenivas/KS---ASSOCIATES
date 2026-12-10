@@ -50,13 +50,11 @@ interface CmsDataContextValue {
   refreshCmsData: () => Promise<void>;
 }
 
-const DEFAULT_BUILT_IN_GALLERY = buildBuiltInGalleryItems(PROJECTS);
-
 const CmsDataContext = createContext<CmsDataContextValue>({
   projects: PROJECTS,
   awards: CERTIFICATES_AND_AWARDS,
   scrollRecords: SCROLL_CLIENTS_AND_AWARDS,
-  galleryItems: DEFAULT_BUILT_IN_GALLERY,
+  galleryItems: [],
   cmsProjectIds: new Set(),
   cmsAwardIds: new Set(),
   cmsGalleryIds: new Set(),
@@ -183,19 +181,25 @@ export const CmsDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const isAdminUser = Boolean(adminToken && adminUsername);
 
-  const refreshCmsData = useCallback(async () => {
+  const refreshCmsData = useCallback(async (opts?: { silent?: boolean }) => {
     if (typeof window === 'undefined') return;
-    setIsLoadingCms(true);
-    setCmsError(null);
+    if (!opts?.silent) {
+      setIsLoadingCms(true);
+      setCmsError(null);
+    }
     try {
       const data = await fetchAllCmsCollections();
-      setCmsProjects(data.projects);
-      setCmsAwards(data.awards);
-      setCmsGallery(data.gallery);
+      setCmsProjects((prev) => (prev.length === 0 && data.projects.length === 0 ? prev : data.projects));
+      setCmsAwards((prev) => (prev.length === 0 && data.awards.length === 0 ? prev : data.awards));
+      setCmsGallery((prev) => (prev.length === 0 && data.gallery.length === 0 ? prev : data.gallery));
     } catch (error) {
-      setCmsError(error instanceof Error ? error.message : 'Unable to sync live updates.');
+      if (!opts?.silent) {
+        setCmsError(error instanceof Error ? error.message : 'Unable to sync live updates.');
+      }
     } finally {
-      setIsLoadingCms(false);
+      if (!opts?.silent) {
+        setIsLoadingCms(false);
+      }
     }
   }, []);
 
@@ -217,21 +221,45 @@ export const CmsDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
     if (typeof window === 'undefined') return;
     let cancelled = false;
 
-    const bootstrap = async () => {
-      await Promise.all([
-        refreshCmsData(),
-        fetchAdminStatus(null).then((status) => {
-          if (cancelled) return;
-          setAuthMode(status.authMode);
-          setNeedsSetup(status.needsSetup);
-          setAuthReady(true);
-        }),
-      ]);
+    const runCmsRefresh = () => {
+      if (!cancelled) {
+        void refreshCmsData({ silent: true });
+      }
     };
 
-    void bootstrap();
+    const isAdminRoute = window.location.pathname.startsWith('/admin');
+    const winWithIdle = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    let timerId: number | undefined;
+    let idleId: number | undefined;
+
+    if (isAdminRoute) {
+      timerId = window.setTimeout(runCmsRefresh, 0);
+    } else if (typeof winWithIdle.requestIdleCallback === 'function') {
+      idleId = winWithIdle.requestIdleCallback(runCmsRefresh, { timeout: 600 });
+    } else {
+      timerId = window.setTimeout(runCmsRefresh, 200);
+    }
+
+    if (window.location.pathname.startsWith('/admin')) {
+      void fetchAdminStatus(null).then((status) => {
+        if (cancelled) return;
+        setAuthMode(status.authMode);
+        setNeedsSetup(status.needsSetup);
+        setAuthReady(true);
+      });
+    }
+
     return () => {
       cancelled = true;
+      if (timerId !== undefined) {
+        window.clearTimeout(timerId);
+      }
+      if (idleId !== undefined && typeof winWithIdle.cancelIdleCallback === 'function') {
+        winWithIdle.cancelIdleCallback(idleId);
+      }
     };
   }, [refreshCmsData]);
 
@@ -240,6 +268,9 @@ export const CmsDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
     let cancelled = false;
 
     const handleFocus = () => {
+      if (!window.location.pathname.startsWith('/admin') && !adminToken) {
+        return;
+      }
       void fetchAdminStatus(adminToken).then((status) => {
         if (cancelled) return;
         setAuthMode(status.authMode);

@@ -1,66 +1,36 @@
 import fs from 'node:fs';
-import http from 'node:http';
+import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import lighthouse from 'lighthouse';
 import { chromium } from 'playwright';
+import { createServerApp } from '../server.ts';
 
 const ROOT_DIR = process.cwd();
-const DIST_DIR = path.join(ROOT_DIR, 'dist');
 const ARTIFACT_DIR =
   process.env.QA_ARTIFACT_DIR ||
   path.join(ROOT_DIR, '.aistudio', 'artifacts', 'brain', '15b755b4-d48a-4eea-a9ea-fb2d455ba07b');
 const REPORT_FILE = process.argv[2] || 'lighthouse-report.json';
 
-const MIME_TYPES = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'application/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.json': 'application/json; charset=utf-8',
-  '.webp': 'image/webp',
-  '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg',
-  '.png': 'image/png',
-  '.svg': 'image/svg+xml',
-  '.xml': 'application/xml; charset=utf-8',
-  '.txt': 'text/plain; charset=utf-8',
-};
+async function startDistServer() {
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ks-lh-'));
+  const tempDbPath = path.join(tempDir, 'lh-cms.db');
+  const { app, db } = await createServerApp({
+    dbPath: tempDbPath,
+    forceStatic: true,
+  });
 
-function startDistServer(port = 0) {
   return new Promise((resolve, reject) => {
-    const server = http.createServer((req, res) => {
-      const reqPath = decodeURIComponent((req.url || '/').split('?')[0]);
-      let filePath = path.join(DIST_DIR, reqPath);
-
-      if (fs.existsSync(filePath) && fs.statSync(filePath).isDirectory()) {
-        filePath = path.join(filePath, 'index.html');
-      } else if (!fs.existsSync(filePath) && !path.extname(filePath)) {
-        const dirIndex = path.join(DIST_DIR, reqPath, 'index.html');
-        if (fs.existsSync(dirIndex)) {
-          filePath = dirIndex;
-        }
-      }
-
-      if (fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
-        const ext = path.extname(filePath).toLowerCase();
-        const isAsset = reqPath.startsWith('/assets/');
-        res.writeHead(200, {
-          'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
-          'Cache-Control': isAsset ? 'public, max-age=31536000, immutable' : 'public, max-age=300',
-        });
-        fs.createReadStream(filePath).pipe(res);
-      } else {
-        const notFoundPath = path.join(DIST_DIR, '404.html');
-        res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' });
-        fs.createReadStream(notFoundPath).pipe(res);
-      }
-    });
-
-    server.on('error', reject);
-    server.listen(port, '127.0.0.1', () => {
+    const server = app.listen(0, '127.0.0.1', () => {
       const addr = server.address();
-      resolve({ server, baseUrl: `http://127.0.0.1:${addr.port}` });
+      resolve({
+        server,
+        db,
+        tempDir,
+        baseUrl: `http://127.0.0.1:${addr.port}`,
+      });
     });
+    server.on('error', reject);
   });
 }
 
@@ -139,18 +109,44 @@ async function runAuditForUrl(url, port) {
   return { url, scores, metrics, failingAudits };
 }
 
+function resolveChromiumExecutable() {
+  const defaultPath = chromium.executablePath();
+  if (defaultPath && fs.existsSync(defaultPath)) {
+    return defaultPath;
+  }
+  const candidates = ['/ms-playwright/chrome-headless-shell-linux64/chrome-headless-shell'];
+  if (fs.existsSync('/ms-playwright')) {
+    for (const entry of fs.readdirSync('/ms-playwright')) {
+      if (entry.startsWith('chromium_headless_shell-')) {
+        candidates.push(
+          path.join('/ms-playwright', entry, 'chrome-headless-shell-linux64', 'chrome-headless-shell')
+        );
+      } else if (entry.startsWith('chromium-')) {
+        candidates.push(path.join('/ms-playwright', entry, 'chrome-linux', 'chrome'));
+      }
+    }
+  }
+  const found = candidates.find((p) => fs.existsSync(p));
+  if (!found) {
+    throw new Error('No Chromium executable found for Lighthouse audit.');
+  }
+  return found;
+}
+
 async function main() {
   fs.mkdirSync(ARTIFACT_DIR, { recursive: true });
-  const { server, baseUrl } = await startDistServer(0);
+  const { server, db, tempDir, baseUrl } = await startDistServer();
 
   const debugPort = 9223;
   const userDataDir = fs.mkdtempSync('/tmp/lh-chrome-');
+  const executablePath = resolveChromiumExecutable();
+  const isHeadlessShell = executablePath.includes('headless-shell');
   const browserProcess = spawn(
-    chromium.executablePath(),
+    executablePath,
     [
       `--remote-debugging-port=${debugPort}`,
       `--user-data-dir=${userDataDir}`,
-      '--headless=new',
+      ...(isHeadlessShell ? [] : ['--headless=new']),
       '--no-sandbox',
       '--disable-dev-shm-usage',
       '--disable-gpu',
@@ -173,9 +169,11 @@ async function main() {
   } finally {
     browserProcess.kill('SIGKILL');
     server.close();
+    db.close();
     await new Promise((r) => setTimeout(r, 250));
     try {
       fs.rmSync(userDataDir, { recursive: true, force: true });
+      fs.rmSync(tempDir, { recursive: true, force: true });
     } catch {
       // Ignore temporary Chrome profile lock cleanup errors
     }

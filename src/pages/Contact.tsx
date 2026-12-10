@@ -4,13 +4,36 @@
  * K S Associates – Corporate Contact & Consultation Desk
  */
 
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { COMPANY_INFO } from '../data/company';
 import { WhatsAppDirectDesk } from '../components/WhatsAppDirectDesk';
 import { Icon } from '../components/Icon';
 
 export const Contact: React.FC = () => {
   const mapEmbedUrl = `https://www.google.com/maps?q=${COMPANY_INFO.coordinates.lat},${COMPANY_INFO.coordinates.lng}&z=17&hl=en&output=embed`;
+  const [shouldLoadMap, setShouldLoadMap] = useState(false);
+  const mapContainerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (shouldLoadMap) return;
+    const target = mapContainerRef.current;
+    if (!target || typeof IntersectionObserver === 'undefined') {
+      setShouldLoadMap(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setShouldLoadMap(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '120px' }
+    );
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [shouldLoadMap]);
 
   return (
     <div className="ks-page-wrap">
@@ -128,15 +151,42 @@ export const Contact: React.FC = () => {
             </a>
           </div>
 
-          <div className="w-full h-56 sm:h-96 rounded-[2px] overflow-hidden bg-black/5 relative">
-            <iframe
-              title="K S Associates Office Location Map"
-              src={mapEmbedUrl}
-              className="w-full h-full border-0"
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-              sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
-            />
+          <div
+            ref={mapContainerRef}
+            className="w-full h-56 sm:h-96 rounded-[2px] overflow-hidden bg-[#F5F4EF] border border-[#292B27]/10 relative"
+          >
+            {shouldLoadMap ? (
+              <iframe
+                title="K S Associates Office Location Map"
+                src={mapEmbedUrl}
+                className="w-full h-full border-0"
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+                sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+              />
+            ) : (
+              <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center space-y-3 bg-[#F5F4EF]">
+                <div className="w-11 h-11 rounded-[2px] bg-[#343A24] text-[#C6A65B] flex items-center justify-center">
+                  <Icon name="map-pin" className="ks-icon ks-icon--lg" />
+                </div>
+                <div className="space-y-1 max-w-md">
+                  <p className="text-sm font-heading font-semibold text-[#343A24]">
+                    {COMPANY_INFO.address.landmark}, Feroke, Calicut
+                  </p>
+                  <p className="text-xs text-[#595B53] font-numeric">
+                    {COMPANY_INFO.coordinates.lat.toFixed(6)}° N, {COMPANY_INFO.coordinates.lng.toFixed(6)}° E · PIN {COMPANY_INFO.address.pincode}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShouldLoadMap(true)}
+                  className="ks-btn ks-btn--olive"
+                >
+                  <Icon name="map-pin" className="ks-icon" />
+                  Load Interactive Map
+                </button>
+              </div>
+            )}
           </div>
         </section>
       </div>

@@ -1,3 +1,4 @@
+import { startTransition } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
@@ -13,7 +14,9 @@ async function bootstrap() {
   if (!rootElement) return;
 
   if (rootElement.hasChildNodes()) {
-    hydrateRoot(rootElement, <App />);
+    startTransition(() => {
+      hydrateRoot(rootElement, <App />);
+    });
   } else {
     createRoot(rootElement).render(<App />);
   }

@@ -4,7 +4,7 @@
  * K S Associates – Centralized SEO Metadata, JSON-LD Schema & Social Card Manager
  */
 
-import { AppRoute, PageRoute, getRoutePath, isValidPageRoute } from '../types/app';
+import { AppRoute, getRoutePath, isValidPageRoute } from '../types/app';
 import { COMPANY_INFO } from '../data/company';
 import { IS_STAGING, OFFICIAL_SITE_ORIGIN } from '../config/site';
 

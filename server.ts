@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { pathToFileURL } from 'node:url';
+import zlib from 'node:zlib';
 import express from 'express';
 import type { NextFunction, Request, Response } from 'express';
 
@@ -261,7 +262,88 @@ export async function createServerApp(options: CreateServerOptions = {}) {
   const db = initDatabase(dbFilePath);
 
   const app = express();
+  app.disable('x-powered-by');
   app.set('trust proxy', true);
+  app.use((req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+
+    const acceptEncoding = String(req.headers['accept-encoding'] || '');
+    const supportsGzip = /\bgzip\b/i.test(acceptEncoding);
+    if (!supportsGzip || req.method === 'HEAD') {
+      next();
+      return;
+    }
+
+    const compressiblePattern =
+      /^(text\/|application\/(javascript|json|xml|xhtml\+xml)|image\/svg\+xml)/i;
+
+    const origWriteHead = res.writeHead.bind(res);
+    const origWrite = res.write.bind(res);
+    const origEnd = res.end.bind(res);
+    let gzipStream: zlib.Gzip | null = null;
+    let headersChecked = false;
+
+    const initCompression = () => {
+      if (headersChecked) return;
+      headersChecked = true;
+      if (res.statusCode === 204 || res.statusCode === 304 || res.statusCode < 200) return;
+      if (res.getHeader('content-encoding')) return;
+      const contentType = String(res.getHeader('content-type') || '');
+      if (!compressiblePattern.test(contentType)) return;
+
+      res.removeHeader('content-length');
+      res.setHeader('Content-Encoding', 'gzip');
+      const vary = String(res.getHeader('vary') || '');
+      if (!vary.toLowerCase().includes('accept-encoding')) {
+        res.setHeader('Vary', vary ? `${vary}, Accept-Encoding` : 'Accept-Encoding');
+      }
+      gzipStream = zlib.createGzip({ level: zlib.constants.Z_BEST_SPEED });
+      gzipStream.on('data', (chunk) => {
+        origWrite(chunk);
+      });
+      gzipStream.on('drain', () => {
+        res.emit('drain');
+      });
+      gzipStream.on('end', () => {
+        origEnd();
+      });
+    };
+
+    res.writeHead = ((statusCode: number, ...args: unknown[]) => {
+      initCompression();
+      return (origWriteHead as (...a: unknown[]) => Response)(statusCode, ...args);
+    }) as typeof res.writeHead;
+
+    res.write = ((chunk: unknown, ...args: unknown[]) => {
+      initCompression();
+      if (gzipStream) {
+        return (gzipStream.write as (...a: unknown[]) => boolean)(chunk, ...args);
+      }
+      return (origWrite as (...a: unknown[]) => boolean)(chunk, ...args);
+    }) as typeof res.write;
+
+    res.end = ((chunk?: unknown, ...args: unknown[]) => {
+      initCompression();
+      if (gzipStream) {
+        if (chunk !== undefined && chunk !== null && typeof chunk !== 'function') {
+          const encoding = typeof args[0] === 'string' ? args[0] : undefined;
+          (gzipStream.end as (c?: unknown, e?: string) => void)(chunk, encoding);
+        } else {
+          gzipStream.end();
+        }
+        return res;
+      }
+      return (origEnd as (...a: unknown[]) => Response)(chunk, ...args);
+    }) as typeof res.end;
+
+    next();
+  });
+  app.use('/api', (_req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store');
+    next();
+  });
   app.use(express.json({ limit: '512kb' }));
 
   const revokedTokens = new Map<string, number>();
@@ -1010,6 +1092,16 @@ export async function createServerApp(options: CreateServerOptions = {}) {
       express.static(distDir, {
         index: 'index.html',
         redirect: false,
+        setHeaders: (res, filePath) => {
+          const normalized = filePath.replace(/\\/g, '/');
+          if (normalized.includes('/assets/')) {
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+          } else if (normalized.endsWith('.html')) {
+            res.setHeader('Cache-Control', 'no-cache');
+          } else {
+            res.setHeader('Cache-Control', 'public, max-age=3600');
+          }
+        },
       })
     );
 

@@ -74,8 +74,13 @@ export const Admin: React.FC<AdminProps> = ({ onNavigate }) => {
     loginAdmin,
     setupFirstRunAdmin,
     signOutAdmin,
+    refreshAdminStatus,
     refreshCmsData,
   } = useCmsData();
+
+  React.useEffect(() => {
+    void refreshAdminStatus();
+  }, [refreshAdminStatus]);
 
   const [activeTab, setActiveTab] = useState<AdminTab>('projects');
   const [searchQuery, setSearchQuery] = useState('');

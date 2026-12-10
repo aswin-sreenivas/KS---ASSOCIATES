@@ -13,6 +13,7 @@ import { useCmsData } from '../context/CmsDataContext';
 import heroImg1 from '@/src/assets/images/ks_hero_render_1793621473732.jpg';
 import heroImg2 from '@/src/assets/images/ks_hero_exterior_2_1793621489483.jpg';
 import heroImg1Webp from '@/src/assets/optimized/ks_hero_render.webp';
+import heroImg1MobileWebp from '@/src/assets/optimized/ks_hero_render_mobile.webp';
 import heroImg2Webp from '@/src/assets/optimized/ks_hero_exterior_2.webp';
 
 interface HomeProps {
@@ -25,11 +26,15 @@ const HERO_SLIDES = [
   {
     img: heroImg1,
     webp: heroImg1Webp,
+    webpSrcSet: `${heroImg1MobileWebp} 800w, ${heroImg1Webp} 1280w`,
+    sizes: '(max-width: 768px) 100vw, 1280px',
     caption: 'Contemporary tropical modernist residence exterior architecture in Kerala',
   },
   {
     img: heroImg2,
     webp: heroImg2Webp,
+    webpSrcSet: heroImg2Webp,
+    sizes: '100vw',
     caption: 'Cantilevered residential architectural pavilion exterior elevation in Calicut',
   },
 ] as const;
@@ -123,7 +128,7 @@ export const Home: React.FC<HomeProps> = ({
               }`}
             >
               <picture className="block w-full h-full">
-                <source srcSet={slide.webp} type="image/webp" />
+                <source srcSet={slide.webpSrcSet} sizes={slide.sizes} type="image/webp" />
                 <img
                   src={slide.img}
                   alt={slide.caption}

@@ -27,17 +27,17 @@ export const Contact: React.FC = () => {
       </section>
 
       <div className="corporate-container ks-stack">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12">
-          <div className="lg:col-span-5 space-y-6">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-12">
+          <div className="lg:col-span-5 space-y-4 sm:space-y-6">
             <div>
               <span className="ks-kicker">Official Registered Office</span>
-              <h2 className="font-fancy-entry font-bold text-xl sm:text-2xl leading-tight text-[#343A24] mt-1">{COMPANY_INFO.fullName}</h2>
+              <h2 className="font-fancy-entry font-bold text-lg sm:text-2xl leading-tight text-[#343A24] mt-1">{COMPANY_INFO.fullName}</h2>
               <p className="ks-kicker ks-kicker--compact mt-1">{COMPANY_INFO.tagline}</p>
             </div>
 
-            <div className="space-y-3.5">
-              <div className="p-4 bg-white rounded-[2px] border border-[#292B27]/10 flex items-start gap-4">
-                <div className="w-9 h-9 rounded-[2px] bg-[#25D366] text-white flex items-center justify-center shrink-0">
+            <div className="space-y-2.5 sm:space-y-3.5">
+              <div className="p-3 sm:p-4 bg-white rounded-[2px] border border-[#292B27]/10 flex items-start gap-3 sm:gap-4">
+                <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-[2px] bg-[#25D366] text-white flex items-center justify-center shrink-0">
                   <Icon name="message-square" className="ks-icon ks-icon--md" />
                 </div>
                 <div>
@@ -48,7 +48,7 @@ export const Contact: React.FC = () => {
                     )}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="min-h-[44px] flex items-center text-base font-numeric font-bold text-[#292B27] hover:text-[#15803D]"
+                    className="min-h-[44px] flex items-center text-sm sm:text-base font-numeric font-bold text-[#292B27] hover:text-[#15803D]"
                   >
                     {COMPANY_INFO.displayWhatsApp}
                   </a>
@@ -58,7 +58,7 @@ export const Contact: React.FC = () => {
                 </div>
               </div>
 
-              <div className="p-4 bg-white rounded-[2px] border border-[#292B27]/10 flex items-start gap-4">
+              <div className="p-3 sm:p-4 bg-white rounded-[2px] border border-[#292B27]/10 flex items-start gap-3 sm:gap-4">
                 <div className="ks-index-badge">
                   <Icon name="mail" className="ks-icon ks-icon--md" />
                 </div>
@@ -76,13 +76,13 @@ export const Contact: React.FC = () => {
                 </div>
               </div>
 
-              <div className="p-4 bg-white rounded-[2px] border border-[#292B27]/10 flex items-start gap-4">
+              <div className="p-3 sm:p-4 bg-white rounded-[2px] border border-[#292B27]/10 flex items-start gap-3 sm:gap-4">
                 <div className="ks-index-badge">
                   <Icon name="map-pin" className="ks-icon ks-icon--md" />
                 </div>
                 <div>
                   <span className="ks-card__note uppercase">Office Location</span>
-                  <address className="not-italic text-sm text-[#292B27] leading-relaxed font-medium mt-1">
+                  <address className="not-italic text-xs sm:text-sm text-[#292B27] leading-relaxed font-medium mt-1">
                     {COMPANY_INFO.address.line1}, {COMPANY_INFO.address.landmark}
                     <br />
                     {COMPANY_INFO.address.postOffice}, {COMPANY_INFO.address.city} – {COMPANY_INFO.address.pincode}
@@ -96,7 +96,7 @@ export const Contact: React.FC = () => {
             </div>
           </div>
 
-          <div className="lg:col-span-7 bg-white p-6 sm:p-10 rounded-[2px] border border-[#292B27]/12 space-y-6">
+          <div className="lg:col-span-7 bg-white p-4 sm:p-10 rounded-[2px] border border-[#292B27]/12 space-y-4 sm:space-y-6">
             <div>
               <span className="ks-kicker">Direct WhatsApp Consultation</span>
               <h2 className="ks-heading-lg mt-1">Send Project Enquiry via WhatsApp</h2>
@@ -109,7 +109,7 @@ export const Contact: React.FC = () => {
           </div>
         </div>
 
-        <section className="bg-white rounded-[2px] overflow-hidden border border-[#292B27]/10 space-y-4 p-4 sm:p-6">
+        <section className="bg-white rounded-[2px] overflow-hidden border border-[#292B27]/10 space-y-3 sm:space-y-4 p-3 sm:p-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-[#292B27]/8">
             <div>
               <h2 className="ks-heading-md">Office Location Map</h2>
@@ -128,7 +128,7 @@ export const Contact: React.FC = () => {
             </a>
           </div>
 
-          <div className="w-full h-80 sm:h-96 rounded-[2px] overflow-hidden bg-black/5 relative">
+          <div className="w-full h-56 sm:h-96 rounded-[2px] overflow-hidden bg-black/5 relative">
             <iframe
               title="K S Associates Office Location Map"
               src={mapEmbedUrl}

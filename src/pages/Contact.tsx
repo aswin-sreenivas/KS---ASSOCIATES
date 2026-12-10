@@ -93,21 +93,6 @@ export const Contact: React.FC = () => {
                   </address>
                 </div>
               </div>
-
-              <div className="p-4 bg-white rounded-[2px] border border-[#292B27]/10 flex items-start gap-4">
-                <div className="ks-index-badge">
-                  <Icon name="file-text" className="ks-icon ks-icon--md" />
-                </div>
-                <div>
-                  <span className="ks-card__note uppercase">Tax Registration</span>
-                  <p className="text-sm font-numeric font-bold text-[#292B27] mt-1">
-                    GSTIN: {COMPANY_INFO.gstin}
-                  </p>
-                  <p className="text-xs text-[#595B53] mt-0.5">
-                    Official Goods &amp; Services Tax identification number.
-                  </p>
-                </div>
-              </div>
             </div>
           </div>
 

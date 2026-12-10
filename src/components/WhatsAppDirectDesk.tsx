@@ -316,14 +316,16 @@ export const WhatsAppDirectDesk: React.FC<WhatsAppDirectDeskProps> = ({
           <Icon name="arrow-up-right" className="ks-icon ks-icon--md" />
         </a>
 
-        <button
-          type="button"
-          onClick={() => void handleCopyBrief()}
-          className="ks-btn ks-btn--subtle"
-        >
-          <Icon name={copiedBrief ? 'check' : 'copy'} className="ks-icon ks-icon--md ks-icon--accent" />
-          <span>{copiedBrief ? 'Copied Brief' : 'Copy Brief'}</span>
-        </button>
+        {variant === 'modal' && (
+          <button
+            type="button"
+            onClick={() => void handleCopyBrief()}
+            className="ks-btn ks-btn--subtle"
+          >
+            <Icon name={copiedBrief ? 'check' : 'copy'} className="ks-icon ks-icon--md ks-icon--accent" />
+            <span>{copiedBrief ? 'Copied Brief' : 'Copy Brief'}</span>
+          </button>
+        )}
 
         <a href={`tel:${COMPANY_INFO.phone}`} className="ks-btn ks-btn--subtle">
           <Icon name="phone" className="ks-icon ks-icon--md ks-icon--accent" />

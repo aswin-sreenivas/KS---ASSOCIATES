@@ -123,6 +123,11 @@ function clipText(val: string, max: number): string {
 async function parseJsonResponse<T>(res: Response): Promise<T> {
   const contentType = res.headers.get('content-type') || '';
   if (!contentType.includes('application/json')) {
+    if (res.status === 403) {
+      throw new Error(
+        'Session or access check expired (403). Please reload this page and sign in again.'
+      );
+    }
     throw new Error(`Unexpected server response (${res.status}).`);
   }
   const data = (await res.json()) as T & { error?: string };

@@ -7,7 +7,6 @@
 import React, { useMemo, useRef, useState, useId } from 'react';
 import {
   CREDENTIALS_DATA,
-  SELMEC_CERTIFICATE_PDF,
   COMPANY_INFO,
   AwardCertificateItem,
 } from '../data/company';
@@ -41,11 +40,6 @@ export const Awards: React.FC<AwardsProps> = ({ onNavigate, onOpenContactModal }
   const modalTitleId = useId();
 
   useDialogBehavior(Boolean(selectedRecord), () => setSelectedRecord(null), modalRef);
-
-  const primaryCertificate = useMemo(
-    () => awards.find((item) => item.id === 'cert-selmec-iti-tuneri') || awards[0],
-    [awards]
-  );
 
   const counts = useMemo(
     () => ({
@@ -102,26 +96,6 @@ export const Awards: React.FC<AwardsProps> = ({ onNavigate, onOpenContactModal }
               {CREDENTIALS_DATA.certificate.issuerCredentials}), attesting to{' '}
               {COMPANY_INFO.name}&apos;s compliant RCC structural execution of foundations, columns, beams, and suspended slabs.
             </p>
-          </div>
-
-          <div className="ks-feature-banner__cta flex-wrap gap-3">
-            <button
-              type="button"
-              onClick={() => primaryCertificate && setSelectedRecord(primaryCertificate)}
-              className="ks-btn ks-btn--gold"
-            >
-              Inspect Official Record
-              <Icon name="arrow-right" />
-            </button>
-            <a
-              href={SELMEC_CERTIFICATE_PDF}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="ks-btn ks-btn--ghost-light"
-            >
-              Open PDF
-              <Icon name="arrow-up-right" />
-            </a>
           </div>
         </article>
 

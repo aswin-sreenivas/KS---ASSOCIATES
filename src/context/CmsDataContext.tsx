@@ -235,6 +235,29 @@ export const CmsDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
     };
   }, [refreshCmsData]);
 
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    let cancelled = false;
+
+    const handleFocus = () => {
+      void fetchAdminStatus(adminToken).then((status) => {
+        if (cancelled) return;
+        setAuthMode(status.authMode);
+        setNeedsSetup(status.needsSetup);
+        if (!status.authenticated && adminToken) {
+          setAdminToken(null);
+          setAdminUsername(null);
+        }
+      });
+    };
+
+    window.addEventListener('focus', handleFocus);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('focus', handleFocus);
+    };
+  }, [adminToken]);
+
   const loginAdmin = useCallback(async (username: string, password: string): Promise<boolean> => {
     setAuthError(null);
     try {
@@ -248,9 +271,10 @@ export const CmsDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
       const message =
         error instanceof Error ? error.message : 'Sign-in could not be completed. Please try again.';
       setAuthError(message);
+      void refreshAdminStatus();
       return false;
     }
-  }, []);
+  }, [refreshAdminStatus]);
 
   const setupFirstRunAdmin = useCallback(
     async (username: string, password: string): Promise<boolean> => {
@@ -268,10 +292,11 @@ export const CmsDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
             ? error.message
             : 'Unable to save initial administrator credentials.';
         setAuthError(message);
+        void refreshAdminStatus();
         return false;
       }
     },
-    []
+    [refreshAdminStatus]
   );
 
   const signOutAdmin = useCallback(async () => {

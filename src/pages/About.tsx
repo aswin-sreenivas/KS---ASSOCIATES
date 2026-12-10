@@ -48,59 +48,17 @@ export const About: React.FC<AboutProps> = ({
         {/* SECTION: Leadership */}
         <section aria-label="Leadership Team" className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
           <article aria-labelledby="director-heading" className="ks-leader-card h-full">
-            <figure
-              className="ks-leader-portrait sm:w-32 relative flex items-center justify-center bg-gradient-to-b from-[#2E3420] to-[#202415]"
-              role="img"
-              aria-label="Placeholder portrait for Shajahan P, Managing Director"
-            >
-              <svg
-                viewBox="0 0 120 160"
-                className="w-full h-full"
-                aria-hidden="true"
-              >
-                <defs>
-                  <pattern
-                    id="leader-draft-grid"
-                    width="16"
-                    height="16"
-                    patternUnits="userSpaceOnUse"
-                  >
-                    <path
-                      d="M 16 0 L 0 0 0 16"
-                      fill="none"
-                      stroke="rgba(198,166,91,0.12)"
-                      strokeWidth="0.75"
-                    />
-                  </pattern>
-                </defs>
-                <rect width="120" height="160" fill="url(#leader-draft-grid)" />
-                <circle
-                  cx="60"
-                  cy="54"
-                  r="19"
-                  fill="rgba(198,166,91,0.18)"
-                  stroke="rgba(222,202,141,0.45)"
-                  strokeWidth="1.25"
-                />
-                <path
-                  d="M24 128c0-20 16-34 36-34s36 14 36 34"
-                  fill="rgba(198,166,91,0.16)"
-                  stroke="rgba(222,202,141,0.45)"
-                  strokeWidth="1.25"
-                  strokeLinecap="round"
-                />
-                <text
-                  x="60"
-                  y="148"
-                  textAnchor="middle"
-                  fill="#DECA8D"
-                  fontSize="9"
-                  fontWeight="600"
-                  letterSpacing="1.8"
-                >
-                  PHOTO SOON
-                </text>
-              </svg>
+            <figure className="ks-leader-portrait sm:w-32">
+              <img
+                src="/assets/aistudio/Shajahan_P_428b0c92.jpeg"
+                alt="Shajahan P, Managing Director at K S Associates in Feroke"
+                width={960}
+                height={1280}
+                loading="eager"
+                decoding="async"
+                referrerPolicy="no-referrer"
+                className="object-[50%_28%] scale-[2.05] origin-[50%_34%]"
+              />
             </figure>
 
             <div className="ks-leader__body">

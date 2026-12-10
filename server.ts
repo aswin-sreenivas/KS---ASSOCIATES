@@ -391,8 +391,9 @@ export async function createServerApp(options: CreateServerOptions = {}) {
 
     const source = getCredentialSource();
     if (source.mode === 'env') {
-      res.status(403).json({
-        error: 'Administrator credentials are already configured via server secrets.',
+      res.status(409).json({
+        error:
+          'Administrator credentials are already configured via server secrets. Please sign in with your username and password.',
       });
       return;
     }

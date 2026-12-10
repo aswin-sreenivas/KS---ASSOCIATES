@@ -92,6 +92,12 @@ export const Admin: React.FC<AdminProps> = ({ onNavigate }) => {
   const [localAuthError, setLocalAuthError] = useState<string | null>(null);
   const [isAuthenticating, setIsAuthenticating] = useState(false);
 
+  React.useEffect(() => {
+    if (!needsSetup) {
+      setConfirmPasswordInput('');
+    }
+  }, [needsSetup]);
+
   // Project Form State
   const [showProjectForm, setShowProjectForm] = useState(false);
   const [editingProjectId, setEditingProjectId] = useState<string | null>(null);

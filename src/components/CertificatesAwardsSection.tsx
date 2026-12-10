@@ -6,7 +6,6 @@
 
 import React, { useEffect, useMemo, useRef, useState, useId } from 'react';
 import {
-  SELMEC_CERTIFICATE_PDF,
   COMPANY_INFO,
   AwardCertificateItem,
 } from '../data/company';
@@ -48,11 +47,6 @@ export const CertificatesAwardsSection: React.FC<CertificatesAwardsSectionProps>
   }, []);
 
   useDialogBehavior(Boolean(selectedRecord), () => setSelectedRecord(null), modalRef);
-
-  const primaryScrollAward = useMemo(
-    () => scrollRecords.find((item) => item.id === 'award-selmec-2026-pdf') || scrollRecords[0],
-    [scrollRecords]
-  );
 
   const awardCount = useMemo(
     () =>
@@ -166,26 +160,6 @@ export const CertificatesAwardsSection: React.FC<CertificatesAwardsSectionProps>
             <p className="ks-feature-banner__text">
               Official signed certificate issued by <strong>Selmec Engineering Construction</strong> (ISO 9001:2015 Certified EPC Firm) attesting to K S Associates&apos; RCC structural execution of foundations, columns, beams, and slabs.
             </p>
-          </div>
-
-          <div className="ks-feature-banner__cta flex-wrap gap-3">
-            <button
-              type="button"
-              onClick={() => primaryScrollAward && setSelectedRecord(primaryScrollAward)}
-              className="ks-btn ks-btn--gold"
-            >
-              Inspect Official Record
-              <Icon name="arrow-right" />
-            </button>
-            <a
-              href={SELMEC_CERTIFICATE_PDF}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="ks-btn ks-btn--ghost-light"
-            >
-              Open PDF
-              <Icon name="arrow-up-right" />
-            </a>
           </div>
         </article>
 

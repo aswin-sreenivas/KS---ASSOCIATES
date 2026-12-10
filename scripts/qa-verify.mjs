@@ -296,22 +296,24 @@ async function main() {
       passed: resumeShowcaseVisible,
     });
 
-    // 3e. Contact page WhatsAppDirectDesk validation + Copy Brief
+    // 3e. Contact page WhatsAppDirectDesk validation + WhatsApp link preparation
     await gotoPage('/contact/');
     await page.getByRole('link', { name: /send via whatsapp/i }).click();
     const validationAlert = await page.locator('[role="alert"]').first().textContent();
     await page.locator('input[name="fullName"]').fill('Test Engineer');
     await page.locator('input[name="phone"]').fill('9876543210');
     await page.locator('input[name="location"]').fill('Calicut');
-    await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: baseUrl });
-    await page.getByRole('button', { name: 'Copy Brief' }).click();
-    await page.getByRole('button', { name: 'Copied Brief' }).waitFor({ state: 'visible', timeout: 5000 });
-    const copyFeedbackVisible = await page.getByRole('button', { name: 'Copied Brief' }).isVisible();
+    const waHref = await page.getByRole('link', { name: /send via whatsapp/i }).getAttribute('href');
+    const alertCleared = !(await page.locator('[role="alert"]').first().isVisible().catch(() => false));
     recordCheck(report.interactions, {
-      name: 'Contact Form Validation & Copy Brief',
+      name: 'Contact Form Validation & WhatsApp Brief',
       validationAlert: validationAlert?.trim() || '',
-      copyFeedbackVisible,
-      passed: Boolean(validationAlert && validationAlert.length > 5) && copyFeedbackVisible,
+      hasEncodedBrief: Boolean(waHref && waHref.includes('Test%20Engineer') && waHref.includes('Calicut')),
+      alertCleared,
+      passed:
+        Boolean(validationAlert && validationAlert.length > 5) &&
+        Boolean(waHref && waHref.includes('Test%20Engineer') && waHref.includes('Calicut')) &&
+        alertCleared,
     });
 
     // 3f. Awards filters + inspection modal
@@ -321,7 +323,7 @@ async function main() {
     await page.getByRole('button', { name: /Testimonials/i }).click();
     const testimonialCards = await page.locator('article.ks-card').count();
     await page.getByRole('button', { name: /All Records/i }).click();
-    await page.getByRole('button', { name: 'Inspect Official Record' }).click();
+    await page.locator('article.ks-card button').filter({ hasText: /Inspect/ }).first().click();
     await page.getByRole('dialog').waitFor({ state: 'visible', timeout: 5000 });
     const awardsModalOpen = await page.getByRole('dialog').isVisible();
     await page.getByRole('button', { name: 'Close inspection dialog' }).click();
